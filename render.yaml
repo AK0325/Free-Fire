@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: booyah-circuit-free-fire
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ORGANIZER_WHATSAPP_NUMBERS
+        value: "919925548062,918488995518"
