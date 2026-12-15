@@ -1,0 +1,433 @@
+{
+  "entities": {
+    "Tournament": {
+      "title": "Tournament",
+      "description": "Public Free Fire tournament or custom room match listing.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100,
+          "description": "Tournament display name."
+        },
+        "gameVersion": {
+          "type": "string",
+          "enum": ["Free Fire MAX", "Free Fire"]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["Squad", "Duo", "Solo", "Clash Squad 4v4"]
+        },
+        "mapName": {
+          "type": "string",
+          "enum": ["Bermuda", "Purgatory", "Kalahari", "Alpine", "Nexterra", "Bermuda Remastered"]
+        },
+        "perspective": {
+          "type": "string",
+          "enum": ["TPP", "FPP"]
+        },
+        "entryFee": { "type": "number" },
+        "prizePool": { "type": "number" },
+        "perKillReward": { "type": "number" },
+        "upiId": { "type": "string", "maxLength": 100 },
+        "maxSlots": { "type": "number" },
+        "registeredSlots": { "type": "number" },
+        "scheduledAt": { "type": "string", "maxLength": 40 },
+        "registrationClosesAt": { "type": "string", "maxLength": 40 },
+        "status": {
+          "type": "string",
+          "enum": ["open", "full", "live", "completed", "cancelled"]
+        },
+        "mapImageKey": {
+          "type": "string",
+          "enum": ["bermuda", "clash_squad", "purgatory", "arena"]
+        },
+        "rulesSummary": { "type": "string", "maxLength": 1200 },
+        "organizerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "gameVersion",
+        "mode",
+        "mapName",
+        "perspective",
+        "entryFee",
+        "prizePool",
+        "perKillReward",
+        "upiId",
+        "maxSlots",
+        "registeredSlots",
+        "scheduledAt",
+        "registrationClosesAt",
+        "status",
+        "mapImageKey",
+        "rulesSummary",
+        "organizerName",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TournamentMatch": {
+      "title": "TournamentMatch",
+      "description": "Public scheduled match or knockout bracket pairing within a Free Fire tournament.",
+      "type": "object",
+      "properties": {
+        "tournamentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "format": {
+          "type": "string",
+          "enum": ["bracket", "battle_royale"]
+        },
+        "roundIndex": { "type": "number" },
+        "roundName": { "type": "string", "minLength": 2, "maxLength": 50 },
+        "matchNumber": { "type": "number" },
+        "mapName": {
+          "type": "string",
+          "enum": ["Bermuda", "Purgatory", "Kalahari", "Alpine", "Nexterra", "Bermuda Remastered"]
+        },
+        "scheduledAt": { "type": "string", "maxLength": 40 },
+        "lobbyGroup": { "type": "string", "maxLength": 40 },
+        "teamAName": { "type": "string", "maxLength": 60 },
+        "teamATag": { "type": "string", "maxLength": 8 },
+        "teamAScore": { "type": "number" },
+        "teamBName": { "type": "string", "maxLength": 60 },
+        "teamBTag": { "type": "string", "maxLength": 8 },
+        "teamBScore": { "type": "number" },
+        "winnerName": { "type": "string", "maxLength": 60 },
+        "participantTeams": {
+          "type": "array",
+          "description": "Up to 24 participating team names in this lobby or bracket match."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["scheduled", "check_in", "live", "completed"]
+        },
+        "roomPublished": { "type": "boolean" },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tournamentId",
+        "format",
+        "roundIndex",
+        "roundName",
+        "matchNumber",
+        "mapName",
+        "scheduledAt",
+        "lobbyGroup",
+        "teamAName",
+        "teamATag",
+        "teamAScore",
+        "teamBName",
+        "teamBTag",
+        "teamBScore",
+        "winnerName",
+        "participantTeams",
+        "status",
+        "roomPublished",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchRoomCredentials": {
+      "title": "MatchRoomCredentials",
+      "description": "Protected custom room ID and password for a specific scheduled match.",
+      "type": "object",
+      "properties": {
+        "tournamentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "matchId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomId": { "type": "string", "maxLength": 40 },
+        "roomPassword": { "type": "string", "maxLength": 40 },
+        "hostNotes": { "type": "string", "maxLength": 300 },
+        "publishedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tournamentId",
+        "matchId",
+        "roomId",
+        "roomPassword",
+        "hostNotes",
+        "publishedBy",
+        "updatedAt"
+      ]
+    },
+    "RoomCredentials": {
+      "title": "RoomCredentials",
+      "description": "Private Free Fire custom room ID and password accessible only to confirmed entrants and admins.",
+      "type": "object",
+      "properties": {
+        "tournamentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomId": { "type": "string", "maxLength": 40 },
+        "roomPassword": { "type": "string", "maxLength": 40 },
+        "hostNotes": { "type": "string", "maxLength": 300 },
+        "publishedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tournamentId",
+        "roomId",
+        "roomPassword",
+        "hostNotes",
+        "publishedBy",
+        "updatedAt"
+      ]
+    },
+    "RosterEntry": {
+      "title": "RosterEntry",
+      "description": "Public non-PII team slot listing displayed on a tournament roster and opponent tracker.",
+      "type": "object",
+      "properties": {
+        "tournamentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teamName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "teamTag": { "type": "string", "maxLength": 8 },
+        "squadSize": { "type": "number" },
+        "captainIgn": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "guildName": { "type": "string", "maxLength": 60 },
+        "mode": {
+          "type": "string",
+          "enum": ["Squad", "Duo", "Solo", "Clash Squad 4v4"]
+        },
+        "slotNumber": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "rejected", "cancelled"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tournamentId",
+        "userId",
+        "teamName",
+        "captainIgn",
+        "guildName",
+        "mode",
+        "slotNumber",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Registration": {
+      "title": "Registration",
+      "description": "Private player or squad tournament entry containing team details, squad size, Free Fire UIDs, and payment UTR.",
+      "type": "object",
+      "properties": {
+        "tournamentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tournamentTitle": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "mode": {
+          "type": "string",
+          "enum": ["Squad", "Duo", "Solo", "Clash Squad 4v4"]
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teamName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "teamTag": { "type": "string", "maxLength": 8 },
+        "squadSize": { "type": "number" },
+        "serverRegion": {
+          "type": "string",
+          "enum": ["India", "Bangladesh", "Nepal", "Singapore", "MENA", "Global"]
+        },
+        "captainName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "captainIgn": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "captainUid": {
+          "type": "string",
+          "pattern": "^[0-9]{7,13}$",
+          "maxLength": 13
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "pattern": "^\\+?[0-9\\s\\-]{8,16}$",
+          "maxLength": 16
+        },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "guildName": { "type": "string", "maxLength": 60 },
+        "deviceType": { "type": "string", "enum": ["Mobile", "Tablet"] },
+        "teammates": {
+          "type": "array",
+          "description": "Up to 4 teammate entries (ign, uid, role)."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Free", "UPI", "GPay", "PhonePe", "Paytm"]
+        },
+        "paymentRef": { "type": "string", "maxLength": 60 },
+        "entryFeePaid": { "type": "number" },
+        "agreedToRules": { "type": "boolean" },
+        "slotNumber": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "rejected", "cancelled"]
+        },
+        "organizerNote": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tournamentId",
+        "tournamentTitle",
+        "mode",
+        "userId",
+        "teamName",
+        "captainName",
+        "captainIgn",
+        "captainUid",
+        "whatsappNumber",
+        "email",
+        "guildName",
+        "deviceType",
+        "teammates",
+        "paymentMethod",
+        "paymentRef",
+        "entryFeePaid",
+        "agreedToRules",
+        "slotNumber",
+        "status",
+        "organizerNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private player profile for one-click registration autofill.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "defaultIgn": { "type": "string", "maxLength": 40 },
+        "defaultFfUid": {
+          "type": "string",
+          "maxLength": 13,
+          "pattern": "^(|[0-9]{7,13})$"
+        },
+        "defaultGuild": { "type": "string", "maxLength": 60 },
+        "defaultWhatsapp": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^(|\\+?[0-9\\s\\-]{8,16})$"
+        },
+        "defaultDevice": { "type": "string", "enum": ["Mobile", "Tablet"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "defaultIgn",
+        "defaultFfUid",
+        "defaultGuild",
+        "defaultWhatsapp",
+        "defaultDevice",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Explicit admin allowlist entry for tournament organizers.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "addedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/tournaments/{tournamentId}": {
+      "schema": { "$ref": "#/entities/Tournament" },
+      "description": "Public catalog of Free Fire tournaments and custom room matches."
+    },
+    "/tournaments/{tournamentId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/TournamentMatch" },
+      "description": "Public tournament bracket matchups and Battle Royale match schedules."
+    },
+    "/tournaments/{tournamentId}/matchRooms/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRoomCredentials" },
+      "description": "Protected custom room ID and password per scheduled match, revealed only to confirmed entrants and admins."
+    },
+    "/tournaments/{tournamentId}/roomCredentials/{docId}": {
+      "schema": { "$ref": "#/entities/RoomCredentials" },
+      "description": "Protected tournament-wide custom room ID and password revealed only to confirmed entrants and admins."
+    },
+    "/tournaments/{tournamentId}/roster/{registrationId}": {
+      "schema": { "$ref": "#/entities/RosterEntry" },
+      "description": "Public non-PII roster of registered teams/players for a tournament."
+    },
+    "/registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/Registration" },
+      "description": "Private tournament registration records containing PII and payment references."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player profile defaults for faster repeat registration."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Organizer admin access control records."
+    }
+  }
+}
