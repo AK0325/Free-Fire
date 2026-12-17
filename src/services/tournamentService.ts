@@ -8,6 +8,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -38,6 +39,7 @@ import {
   type TournamentMode,
   type TournamentStatus,
   type UserProfile,
+  toLocalDateTimeInputValue,
   VALIDATION,
 } from '../types';
 
@@ -234,41 +236,6 @@ export async function submitRegistration(input: SubmitRegistrationInput): Promis
   const regId = `${tournament.id}_${userId}`;
   const path = `registrations/${regId}`;
 
-  let latestTournament: Tournament;
-  try {
-    const tSnap = await getDoc(doc(db, 'tournaments', tournament.id));
-    if (!tSnap.exists()) {
-      throw new Error('This tournament no longer exists.');
-    }
-    latestTournament = { id: tSnap.id, ...(tSnap.data() as Omit<Tournament, 'id'>) };
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('no longer exists')) throw error;
-    handleFirestoreError(error, OperationType.GET, `tournaments/${tournament.id}`);
-  }
-
-  if (latestTournament.status !== 'open') {
-    throw new Error('Registration is closed or this tournament is full.');
-  }
-  if (latestTournament.registeredSlots >= latestTournament.maxSlots) {
-    throw new Error('All slots for this tournament are filled.');
-  }
-
-  try {
-    const existingReg = await getDoc(doc(db, 'registrations', regId));
-    if (existingReg.exists()) {
-      throw new Error('You have already registered for this tournament. Check My Entries.');
-    }
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('already registered')) throw error;
-    handleFirestoreError(error, OperationType.GET, path);
-  }
-
-  const nextSlot = latestTournament.registeredSlots + 1;
-  const nextTournamentStatus: TournamentStatus =
-    nextSlot >= latestTournament.maxSlots ? 'full' : 'open';
-  const initialRegStatus: RegistrationStatus =
-    latestTournament.entryFee === 0 ? 'confirmed' : 'pending';
-
   const cleanTeamName = input.teamName.trim().slice(0, VALIDATION.TEAM_NAME_MAX);
   const cleanTeamTag = input.teamTag.trim().toUpperCase().slice(0, VALIDATION.TEAM_TAG_MAX);
   const cleanSquadSize = Math.max(1, Math.min(5, Math.round(input.squadSize)));
@@ -278,82 +245,124 @@ export async function submitRegistration(input: SubmitRegistrationInput): Promis
   const cleanWhatsapp = input.whatsappNumber.trim().slice(0, 16);
   const cleanEmail = input.email.trim().slice(0, VALIDATION.EMAIL_MAX);
   const cleanGuild = input.guildName.trim().slice(0, VALIDATION.GUILD_MAX);
-  const cleanPaymentRef =
-    latestTournament.entryFee === 0
-      ? 'FREE'
-      : input.paymentRef.trim().slice(0, VALIDATION.PAYMENT_REF_MAX);
-  const cleanPaymentMethod: PaymentMethod =
-    latestTournament.entryFee === 0 ? 'Free' : input.paymentMethod;
   const cleanTeammates: Teammate[] = input.teammates.slice(0, VALIDATION.MAX_TEAMMATES).map((tm) => ({
     ign: tm.ign.trim().slice(0, VALIDATION.IGN_MAX),
     uid: tm.uid.trim(),
     role: tm.role,
   }));
 
-  const now = serverTimestamp();
-
-  const regPayload = {
-    tournamentId: latestTournament.id,
-    tournamentTitle: latestTournament.title.slice(0, VALIDATION.TITLE_MAX),
-    mode: latestTournament.mode,
-    userId,
-    teamName: cleanTeamName,
-    teamTag: cleanTeamTag,
-    squadSize: cleanSquadSize,
-    serverRegion: input.serverRegion,
-    captainName: cleanCaptainName,
-    captainIgn: cleanCaptainIgn,
-    captainUid: cleanCaptainUid,
-    whatsappNumber: cleanWhatsapp,
-    email: cleanEmail,
-    guildName: cleanGuild,
-    deviceType: input.deviceType,
-    teammates: cleanTeammates,
-    paymentMethod: cleanPaymentMethod,
-    paymentRef: cleanPaymentRef,
-    entryFeePaid: latestTournament.entryFee,
-    agreedToRules: true,
-    slotNumber: nextSlot,
-    status: initialRegStatus,
-    organizerNote: '',
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  const rosterPayload = {
-    tournamentId: latestTournament.id,
-    userId,
-    teamName: cleanTeamName,
-    teamTag: cleanTeamTag,
-    squadSize: cleanSquadSize,
-    captainIgn: cleanCaptainIgn,
-    guildName: cleanGuild,
-    mode: latestTournament.mode,
-    slotNumber: nextSlot,
-    status: initialRegStatus,
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  const batch = writeBatch(db);
-  batch.set(doc(db, 'registrations', regId), regPayload);
-  batch.set(doc(db, 'tournaments', latestTournament.id, 'roster', regId), rosterPayload);
-  batch.update(doc(db, 'tournaments', latestTournament.id), {
-    registeredSlots: nextSlot,
-    status: nextTournamentStatus,
-    updatedAt: now,
-  });
+  const tournamentRef = doc(db, 'tournaments', tournament.id);
+  const regRef = doc(db, 'registrations', regId);
+  const rosterRef = doc(db, 'tournaments', tournament.id, 'roster', regId);
 
   try {
-    await batch.commit();
+    return await runTransaction(db, async (tx) => {
+      const [tSnap, existingReg] = await Promise.all([tx.get(tournamentRef), tx.get(regRef)]);
+
+      if (!tSnap.exists()) {
+        throw new Error('This tournament no longer exists.');
+      }
+      const latestTournament: Tournament = {
+        id: tSnap.id,
+        ...(tSnap.data() as Omit<Tournament, 'id'>),
+      };
+
+      if (latestTournament.status !== 'open') {
+        throw new Error('Registration is closed or this tournament is full.');
+      }
+      if (latestTournament.registeredSlots >= latestTournament.maxSlots) {
+        throw new Error('All slots for this tournament are filled.');
+      }
+      const closesAtMs = new Date(latestTournament.registrationClosesAt).getTime();
+      if (!Number.isNaN(closesAtMs) && Date.now() > closesAtMs) {
+        throw new Error('Registration deadline for this tournament has passed.');
+      }
+      if (existingReg.exists()) {
+        throw new Error('You have already registered for this tournament. Check My Entries.');
+      }
+
+      const nextSlot = latestTournament.registeredSlots + 1;
+      const nextTournamentStatus: TournamentStatus =
+        nextSlot >= latestTournament.maxSlots ? 'full' : 'open';
+      const initialRegStatus: RegistrationStatus =
+        latestTournament.entryFee === 0 ? 'confirmed' : 'pending';
+      const cleanPaymentRef =
+        latestTournament.entryFee === 0
+          ? 'FREE'
+          : input.paymentRef.trim().slice(0, VALIDATION.PAYMENT_REF_MAX);
+      const cleanPaymentMethod: PaymentMethod =
+        latestTournament.entryFee === 0 ? 'Free' : input.paymentMethod;
+      const now = serverTimestamp();
+
+      const regPayload = {
+        tournamentId: latestTournament.id,
+        tournamentTitle: latestTournament.title.slice(0, VALIDATION.TITLE_MAX),
+        mode: latestTournament.mode,
+        userId,
+        teamName: cleanTeamName,
+        teamTag: cleanTeamTag,
+        squadSize: cleanSquadSize,
+        serverRegion: input.serverRegion,
+        captainName: cleanCaptainName,
+        captainIgn: cleanCaptainIgn,
+        captainUid: cleanCaptainUid,
+        whatsappNumber: cleanWhatsapp,
+        email: cleanEmail,
+        guildName: cleanGuild,
+        deviceType: input.deviceType,
+        teammates: cleanTeammates,
+        paymentMethod: cleanPaymentMethod,
+        paymentRef: cleanPaymentRef,
+        entryFeePaid: latestTournament.entryFee,
+        agreedToRules: true,
+        slotNumber: nextSlot,
+        status: initialRegStatus,
+        organizerNote: '',
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      const rosterPayload = {
+        tournamentId: latestTournament.id,
+        userId,
+        teamName: cleanTeamName,
+        teamTag: cleanTeamTag,
+        squadSize: cleanSquadSize,
+        captainIgn: cleanCaptainIgn,
+        guildName: cleanGuild,
+        mode: latestTournament.mode,
+        slotNumber: nextSlot,
+        status: initialRegStatus,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      tx.set(regRef, regPayload);
+      tx.set(rosterRef, rosterPayload);
+      tx.update(tournamentRef, {
+        registeredSlots: nextSlot,
+        status: nextTournamentStatus,
+        updatedAt: now,
+      });
+
+      return {
+        id: regId,
+        ...regPayload,
+      };
+    });
   } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.message.includes('no longer exists') ||
+        error.message.includes('Registration is closed') ||
+        error.message.includes('All slots') ||
+        error.message.includes('deadline') ||
+        error.message.includes('already registered'))
+    ) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
-
-  return {
-    id: regId,
-    ...regPayload,
-  };
 }
 
 export interface UpdatePendingRegistrationInput {
@@ -429,40 +438,50 @@ export async function updatePendingRegistration(
 
 export async function cancelRegistration(registration: Registration): Promise<void> {
   const path = `registrations/${registration.id}`;
-  let currentSlots = 1;
+  const tournamentRef = doc(db, 'tournaments', registration.tournamentId);
+  const regRef = doc(db, 'registrations', registration.id);
+  const rosterRef = doc(db, 'tournaments', registration.tournamentId, 'roster', registration.id);
+
   try {
-    const tSnap = await getDoc(doc(db, 'tournaments', registration.tournamentId));
-    if (!tSnap.exists()) throw new Error('Tournament no longer exists.');
-    const tData = tSnap.data() as Tournament;
-    if (tData.status !== 'open' && tData.status !== 'full') {
-      throw new Error('Cannot cancel after the match has started or completed.');
+    await runTransaction(db, async (tx) => {
+      const [tSnap, rSnap] = await Promise.all([tx.get(tournamentRef), tx.get(regRef)]);
+      if (!tSnap.exists()) throw new Error('Tournament no longer exists.');
+      if (!rSnap.exists()) throw new Error('Registration no longer exists.');
+
+      const tData = tSnap.data() as Tournament;
+      const rData = rSnap.data() as Registration;
+
+      if (tData.status !== 'open' && tData.status !== 'full') {
+        throw new Error('Cannot cancel after the match has started or completed.');
+      }
+      if (rData.status !== 'pending' && rData.status !== 'confirmed') {
+        throw new Error('This registration is already cancelled or rejected.');
+      }
+
+      const now = serverTimestamp();
+      tx.update(regRef, {
+        status: 'cancelled',
+        updatedAt: now,
+      });
+      tx.update(rosterRef, {
+        status: 'cancelled',
+        updatedAt: now,
+      });
+      tx.update(tournamentRef, {
+        registeredSlots: Math.max(0, tData.registeredSlots - 1),
+        status: 'open',
+        updatedAt: now,
+      });
+    });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.message.includes('no longer exists') ||
+        error.message.includes('Cannot cancel') ||
+        error.message.includes('already cancelled'))
+    ) {
+      throw error;
     }
-    currentSlots = tData.registeredSlots;
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('Cannot cancel')) throw error;
-    handleFirestoreError(error, OperationType.GET, `tournaments/${registration.tournamentId}`);
-  }
-
-  const now = serverTimestamp();
-  const batch = writeBatch(db);
-
-  batch.update(doc(db, 'registrations', registration.id), {
-    status: 'cancelled',
-    updatedAt: now,
-  });
-  batch.update(doc(db, 'tournaments', registration.tournamentId, 'roster', registration.id), {
-    status: 'cancelled',
-    updatedAt: now,
-  });
-  batch.update(doc(db, 'tournaments', registration.tournamentId), {
-    registeredSlots: Math.max(0, currentSlots - 1),
-    status: 'open',
-    updatedAt: now,
-  });
-
-  try {
-    await batch.commit();
-  } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
@@ -769,7 +788,7 @@ export async function adminGenerateBracketOrSchedule(
   );
   const baseMs = new Date(tournament.scheduledAt).getTime() || Date.now() + 2 * 3600 * 1000;
   const plusMins = (mins: number) =>
-    new Date(baseMs + mins * 60 * 1000).toISOString().slice(0, 16);
+    toLocalDateTimeInputValue(new Date(baseMs + mins * 60 * 1000));
 
   const batch = writeBatch(db);
   const now = serverTimestamp();
@@ -914,7 +933,7 @@ export async function adminGenerateBracketOrSchedule(
 export async function adminSeedSampleTournaments(adminUid: string): Promise<number> {
   const nowDate = Date.now();
   const hoursFromNow = (h: number) =>
-    new Date(nowDate + h * 3600 * 1000).toISOString().slice(0, 16);
+    toLocalDateTimeInputValue(new Date(nowDate + h * 3600 * 1000));
 
   const samples: Array<{ id: string; data: Omit<CreateTournamentInput, 'createdBy'> }> = [
     {
@@ -928,14 +947,14 @@ export async function adminSeedSampleTournaments(adminUid: string): Promise<numb
         entryFee: 100,
         prizePool: 2500,
         perKillReward: 20,
-        upiId: 'booyahcircuit@okaxis',
+        upiId: 'infernoarena@okaxis',
         maxSlots: 12,
         scheduledAt: hoursFromNow(18),
         registrationClosesAt: hoursFromNow(16),
         mapImageKey: 'bermuda',
         rulesSummary:
           'Mobile & Tablet devices only (strictly no emulators). All 4 squad members must join the custom room 10 minutes before launch. Character skills ON, Gun Attributes OFF. Teaming or third-party scripts result in permanent disqualification without refund.',
-        organizerName: 'Booyah Circuit Esports',
+        organizerName: 'Inferno Arena Esports',
       },
     },
     {
@@ -949,14 +968,14 @@ export async function adminSeedSampleTournaments(adminUid: string): Promise<numb
         entryFee: 160,
         prizePool: 3200,
         perKillReward: 0,
-        upiId: 'booyahcircuit@okaxis',
+        upiId: 'infernoarena@okaxis',
         maxSlots: 16,
         scheduledAt: hoursFromNow(28),
         registrationClosesAt: hoursFromNow(26),
         mapImageKey: 'clash_squad',
         rulesSummary:
           'Single-elimination 4v4 Clash Squad bracket (13 rounds, 1500 default coins, limited ammo OFF, grenade throwables disabled). Rooftop climbing and Double Vector are prohibited. Winner takes ₹2,200, Runner-up takes ₹1,000.',
-        organizerName: 'Booyah Circuit Esports',
+        organizerName: 'Inferno Arena Esports',
       },
     },
     {
@@ -970,14 +989,14 @@ export async function adminSeedSampleTournaments(adminUid: string): Promise<numb
         entryFee: 60,
         prizePool: 1400,
         perKillReward: 15,
-        upiId: 'booyahcircuit@okaxis',
+        upiId: 'infernoarena@okaxis',
         maxSlots: 24,
         scheduledAt: hoursFromNow(42),
         registrationClosesAt: hoursFromNow(40),
         mapImageKey: 'purgatory',
         rulesSummary:
           'Standard Battle Royale Duo scoring: Booyah +₹500, 2nd Place +₹250, plus ₹15 per verified elimination. Minimum Level 35 account required. Match screenshot must be preserved in case of score dispute.',
-        organizerName: 'Booyah Circuit Esports',
+        organizerName: 'Inferno Arena Esports',
       },
     },
     {
@@ -997,8 +1016,8 @@ export async function adminSeedSampleTournaments(adminUid: string): Promise<numb
         registrationClosesAt: hoursFromNow(9),
         mapImageKey: 'arena',
         rulesSummary:
-          'Free community scrimmage with instant slot confirmation. Solo survival format across Bermuda. Room ID and password unlock inside My Entries 15 minutes before match start.',
-        organizerName: 'Booyah Circuit Community',
+          'Free community scrimmage with instant slot confirmation. Solo survival format across Bermuda. Room ID and password unlock inside My Entries 10 minutes before match start.',
+        organizerName: 'Inferno Arena Community',
       },
     },
   ];

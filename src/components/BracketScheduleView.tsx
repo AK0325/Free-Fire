@@ -12,6 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import { type User } from 'firebase/auth';
+import { formatUserError } from '../firebase';
 import {
   adminGenerateBracketOrSchedule,
   fetchMatchRoomCredentials,
@@ -168,7 +169,7 @@ export function BracketScheduleView({
         } for ${selectedTournament.title}.`
       );
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Unable to generate schedule.');
+      setNotice(formatUserError(err, 'Unable to generate schedule.'));
     } finally {
       setGenerating(false);
     }

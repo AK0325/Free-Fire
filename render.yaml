@@ -10,5 +10,7 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: TZ
+        value: Asia/Kolkata
       - key: ORGANIZER_WHATSAPP_NUMBERS
         value: "919925548062,918488995518"

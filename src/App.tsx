@@ -1,8 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { motion, MotionConfig } from 'motion/react';
-import { ArrowRight, Check, Copy, ExternalLink, MessageCircle, Search, Sparkles } from 'lucide-react';
-import { auth, signInWithGoogle, signOutUser } from './firebase';
+import { ArrowRight, Check, Copy, ExternalLink, MessageCircle, Search, Sparkles, X } from 'lucide-react';
+import {
+  auth,
+  formatAuthError,
+  formatUserError,
+  resolveRedirectSignIn,
+  signInWithGoogle,
+  signOutUser,
+} from './firebase';
 import {
   adminSeedSampleTournaments,
   checkUserIsAdmin,
@@ -66,8 +73,9 @@ function AppContent() {
     setTimeout(() => setCopiedPhone(null), 1600);
   };
 
-  // Auth Readiness Gate
+  // Auth Readiness Gate & Mobile Redirect Resolution
   useEffect(() => {
+    void resolveRedirectSignIn();
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (nextUser) {
@@ -102,7 +110,7 @@ function AppContent() {
       },
       (err) => {
         setLoadingTournaments(false);
-        setTournamentsError(err.message);
+        setTournamentsError(formatUserError(err, 'Unable to load tournaments.'));
       }
     );
     return unsub;
@@ -148,10 +156,8 @@ function AppContent() {
     try {
       await signInWithGoogle();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Sign-in cancelled.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthNotice('Sign-in did not complete. Please allow popups and try again.');
-      }
+      const notice = formatAuthError(err);
+      if (notice) setAuthNotice(notice);
     } finally {
       setAuthBusy(false);
     }
@@ -181,10 +187,8 @@ function AppContent() {
         }
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Sign-in cancelled.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthNotice('Sign-in did not complete. Please allow popups and try again.');
-      }
+      const notice = formatAuthError(err);
+      if (notice) setAuthNotice(notice);
     } finally {
       setAuthBusy(false);
     }
@@ -205,10 +209,8 @@ function AppContent() {
         }
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Sign-in cancelled.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthNotice('Sign-in did not complete. Please allow popups and try again.');
-      }
+      const notice = formatAuthError(err);
+      if (notice) setAuthNotice(notice);
     } finally {
       setAuthBusy(false);
     }
@@ -224,8 +226,9 @@ function AppContent() {
           setEditingRegistration(null);
           setRegisterModalTournament(tournament);
         }
-      } catch {
-        setAuthNotice('Sign in with Google to reserve your tournament slot.');
+      } catch (err) {
+        const notice = formatAuthError(err);
+        setAuthNotice(notice ?? 'Sign in with Google to reserve your tournament slot.');
       } finally {
         setAuthBusy(false);
       }
@@ -282,8 +285,19 @@ function AppContent() {
       />
 
       {authNotice && (
-        <div className="bg-[#171A21] border-b border-[#262B35] px-5 py-2.5 text-center text-xs text-orange-300">
-          {authNotice}
+        <div
+          role="alert"
+          className="bg-[#171A21] border-b border-[#262B35] px-5 py-2.5 text-xs text-orange-300 flex items-center justify-center gap-3"
+        >
+          <span>{authNotice}</span>
+          <button
+            type="button"
+            onClick={() => setAuthNotice(null)}
+            aria-label="Dismiss notice"
+            className="text-zinc-400 hover:text-white shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -622,7 +636,11 @@ function AppContent() {
                                 myReg
                                   ? myReg.status === 'confirmed'
                                     ? 'text-emerald-400'
-                                    : 'text-amber-400'
+                                    : myReg.status === 'rejected'
+                                      ? 'text-rose-400'
+                                      : myReg.status === 'cancelled'
+                                        ? 'text-zinc-400'
+                                        : 'text-amber-400'
                                   : isOpen
                                     ? 'text-emerald-400'
                                     : t.status === 'live'
@@ -682,9 +700,8 @@ function AppContent() {
                             <div className="h-1.5 w-full rounded-full bg-[#1E222B] overflow-hidden">
                               <motion.div
                                 initial={{ scaleX: 0 }}
-                                whileInView={{ scaleX: fillPercent / 100 }}
-                                viewport={{ once: true }}
-                                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                                animate={{ scaleX: fillPercent / 100 }}
+                                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                                 className={`h-full w-full origin-left rounded-full ${
                                   fillPercent >= 100 ? 'bg-zinc-500' : 'bg-orange-500'
                                 }`}

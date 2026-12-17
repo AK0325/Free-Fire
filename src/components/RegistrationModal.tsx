@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { type User } from 'firebase/auth';
+import { formatUserError } from '../firebase';
 import {
   saveUserProfile,
   submitRegistration,
@@ -140,6 +141,16 @@ export function RegistrationModal({
   const [waSending, setWaSending] = useState(false);
   const [waResult, setWaResult] = useState<WhatsAppConfirmationResult | null>(null);
   const [copiedReceipt, setCopiedReceipt] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !submitting) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, submitting]);
 
   useEffect(() => {
     if (isSolo && !isEditing) {
@@ -359,10 +370,10 @@ export function RegistrationModal({
           .finally(() => setWaSending(false));
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to complete registration.';
-      if (msg.includes('permission') || msg.includes('PERMISSION_DENIED')) {
+      const msg = formatUserError(err, 'Unable to complete registration.');
+      if (msg.toLowerCase().includes('permission')) {
         setErrorMsg(
-          'Registration rejected by server validation. Verify your email is verified, all UIDs are 7–13 digits, and slots are still open.'
+          'Registration rejected by server validation. Verify your Google email is verified, all UIDs are 7–13 digits, and slots are still open.'
         );
       } else {
         setErrorMsg(msg);
@@ -932,23 +943,32 @@ export function RegistrationModal({
                     </p>
                   </div>
                   {tournament.upiId && (
-                    <button
-                      type="button"
-                      onClick={handleCopyUpi}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#232732] hover:bg-[#2E3442] text-xs font-medium text-white transition-colors"
-                    >
-                      {copiedUpi ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
-                          Copied UPI
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          Copy UPI ID
-                        </>
-                      )}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={`upi://pay?pa=${encodeURIComponent(tournament.upiId)}&pn=${encodeURIComponent(tournament.organizerName || 'Inferno Arena')}&am=${encodeURIComponent(String(tournament.entryFee))}&cu=INR&tn=${encodeURIComponent(tournament.title.slice(0, 40))}`}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-xs font-semibold text-white transition-colors"
+                      >
+                        Pay via UPI App
+                        <ExternalLink className="w-3 h-3 opacity-85" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={handleCopyUpi}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#232732] hover:bg-[#2E3442] text-xs font-medium text-white transition-colors"
+                      >
+                        {copiedUpi ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-400" />
+                            Copied UPI
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            Copy UPI ID
+                          </>
+                        )}
+                      </button>
+                    </div>
                   )}
                 </div>
 

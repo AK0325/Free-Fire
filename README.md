@@ -1,4 +1,4 @@
-# Booyah Circuit — Free Fire Tournament Registration
+# Inferno Arena Tournaments — Free Fire Tournament Registration
 
 Full-stack Free Fire & Free Fire MAX tournament registration platform with live slot tracking, UPI payment verification, organizer console, brackets/schedule, and WhatsApp custom room delivery.
 

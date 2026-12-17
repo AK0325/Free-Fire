@@ -1,7 +1,5 @@
-import { useState } from 'react';
-import { Check, Copy, LogIn, ShieldCheck, X } from 'lucide-react';
+import { LogIn, ShieldCheck, X } from 'lucide-react';
 import { type User } from 'firebase/auth';
-import { BOOTSTRAP_ADMIN_EMAIL } from '../services/tournamentService';
 
 interface OrganizerLoginModalProps {
   user: User | null;
@@ -22,14 +20,6 @@ export function OrganizerLoginModal({
   onSwitchAccount,
   onOpenConsole,
 }: OrganizerLoginModalProps) {
-  const [copiedEmail, setCopiedEmail] = useState(false);
-
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(BOOTSTRAP_ADMIN_EMAIL).catch(() => {});
-    setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 1600);
-  };
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
@@ -65,33 +55,14 @@ export function OrganizerLoginModal({
         </p>
 
         {/* Authorized Organizer Account Info */}
-        <div className="rounded-lg bg-[#0D0F13] border border-[#242832] p-4 space-y-2.5 text-xs">
+        <div className="rounded-lg bg-[#0D0F13] border border-[#242832] p-4 space-y-2 text-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="text-zinc-500">Auth Method</span>
-            <span className="font-medium text-zinc-200">Google Sign-In</span>
+            <span className="font-medium text-zinc-200">Verified Google Sign-In</span>
           </div>
           <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#1D2029]">
-            <div className="min-w-0">
-              <p className="text-zinc-500 mb-0.5">Authorized Organizer Email</p>
-              <p className="font-mono text-zinc-100 truncate">{BOOTSTRAP_ADMIN_EMAIL}</p>
-            </div>
-            <button
-              type="button"
-              onClick={handleCopyEmail}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#1B1F28] hover:bg-[#252A36] text-zinc-200 transition-colors shrink-0"
-            >
-              {copiedEmail ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  Copy
-                </>
-              )}
-            </button>
+            <span className="text-zinc-500">Access Level</span>
+            <span className="font-medium text-orange-400">Authorized Organizers Only</span>
           </div>
         </div>
 

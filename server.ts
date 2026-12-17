@@ -9,7 +9,43 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const BOOTSTRAP_ADMIN_EMAIL = 'ankitkumar048123@gmail.com';
+const DISPLAY_TIME_ZONE = process.env.TZ?.trim() || 'Asia/Kolkata';
 const TEN_MINUTES_MS = 10 * 60 * 1000;
+
+function getAllowedAdminEmails(): Set<string> {
+  const emails = new Set<string>([BOOTSTRAP_ADMIN_EMAIL]);
+  const extra = process.env.ADMIN_EMAILS?.trim();
+  if (extra) {
+    for (const item of extra.split(',')) {
+      const normalized = item.trim().toLowerCase();
+      if (normalized) emails.add(normalized);
+    }
+  }
+  return emails;
+}
+
+function parseMatchDate(raw: string): Date {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return new Date(NaN);
+  // datetime-local strings (YYYY-MM-DDTHH:mm) have no offset; interpret as IST (+05:30)
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
+    return new Date(`${trimmed}+05:30`);
+  }
+  return new Date(trimmed);
+}
+
+function formatMatchDateIst(raw: string, fallback?: string): string {
+  const dt = parseMatchDate(raw);
+  if (Number.isNaN(dt.getTime())) return fallback ?? raw;
+  return dt.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: DISPLAY_TIME_ZONE,
+  });
+}
 
 interface FirebaseClientConfig {
   apiKey?: string;
@@ -70,7 +106,7 @@ async function verifyFirebaseIdToken(req: Request): Promise<VerifiedUser | null>
 
 function isOrganizerUser(user: VerifiedUser | null): boolean {
   if (!user || !user.emailVerified) return false;
-  return user.email === BOOTSTRAP_ADMIN_EMAIL;
+  return getAllowedAdminEmails().has(user.email);
 }
 
 function normalizeWhatsappDigits(raw: string): string | null {
@@ -331,17 +367,7 @@ function formatRoomMessage(params: {
   teamName: string;
   slotNumber: number;
 }): string {
-  const startLabel = (() => {
-    const dt = new Date(params.scheduledAt);
-    if (Number.isNaN(dt.getTime())) return params.scheduledAt;
-    return dt.toLocaleString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
-  })();
+  const startLabel = formatMatchDateIst(params.scheduledAt);
 
   const lines = [
     `*INFERNO ARENA TOURNAMENTS — ROOM ID & PASSWORD*`,
@@ -461,7 +487,7 @@ async function executeRoomBroadcast(job: {
 }
 
 // Poll every 20 seconds for any scheduled T-10m Room ID broadcasts due for dispatch
-setInterval(() => {
+const schedulerInterval = setInterval(() => {
   const nowMs = Date.now();
   for (const job of scheduledJobs.values()) {
     if (job.status === 'scheduled' && nowMs >= job.sendAtMs) {
@@ -531,17 +557,7 @@ function formatServerConfirmationMessage(body: Record<string, unknown>): string 
     return null;
   }
 
-  const startLabel = (() => {
-    const dt = new Date(scheduledAt);
-    if (Number.isNaN(dt.getTime())) return scheduledAt || 'TBA';
-    return dt.toLocaleString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
-  })();
+  const startLabel = formatMatchDateIst(scheduledAt, scheduledAt || 'TBA');
 
   const rawTeammates = Array.isArray(body.teammates) ? body.teammates.slice(0, 4) : [];
   const rosterLines = [
@@ -610,7 +626,14 @@ function formatOrganizerTeamAlert(body: Record<string, unknown>, participantDigi
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
   app.use(express.json({ limit: '256kb' }));
 
   // Health check endpoint for Render / cloud platforms
@@ -819,7 +842,7 @@ async function startServer() {
       return;
     }
 
-    const matchStartMs = new Date(scheduledAt).getTime();
+    const matchStartMs = parseMatchDate(scheduledAt).getTime();
     if (Number.isNaN(matchStartMs)) {
       res.status(400).json({ error: 'Invalid match start date/time.' });
       return;
@@ -969,9 +992,21 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Inferno Arena server listening on http://0.0.0.0:${PORT}`);
   });
+
+  const shutdown = (signal: string) => {
+    console.log(`Received ${signal}, shutting down Inferno Arena server...`);
+    clearInterval(schedulerInterval);
+    server.close(() => {
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 8000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 void startServer();

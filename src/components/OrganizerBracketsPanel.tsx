@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { KeyRound, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { type User } from 'firebase/auth';
+import { formatUserError } from '../firebase';
 import {
   adminCreateMatch,
   adminDeleteMatch,
@@ -13,6 +14,7 @@ import {
 } from '../services/tournamentService';
 import {
   formatScheduleDate,
+  toLocalDateTimeInputValue,
   type MapName,
   type MatchFormat,
   type MatchStatus,
@@ -46,7 +48,7 @@ export function OrganizerBracketsPanel({
   const [matchNumber, setMatchNumber] = useState(1);
   const [mapName, setMapName] = useState<MapName>('Bermuda');
   const [scheduledAt, setScheduledAt] = useState(
-    new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 16)
+    toLocalDateTimeInputValue(new Date(Date.now() + 2 * 3600 * 1000))
   );
   const [lobbyGroup, setLobbyGroup] = useState('Upper Bracket');
   const [teamAName, setTeamAName] = useState('');
@@ -115,7 +117,7 @@ export function OrganizerBracketsPanel({
         } for ${selectedTournament.title}.`
       );
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to generate matches.');
+      onNotify(formatUserError(err, 'Unable to generate matches.'));
     } finally {
       setGenerating(false);
     }
@@ -157,7 +159,7 @@ export function OrganizerBracketsPanel({
       setTeamBTag('');
       onNotify('Scheduled match added to tournament bracket.');
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to add match.');
+      onNotify(formatUserError(err, 'Unable to add match.'));
     } finally {
       setCreating(false);
     }
@@ -175,7 +177,7 @@ export function OrganizerBracketsPanel({
     try {
       await adminUpdateMatch(match.tournamentId, match.id, updates);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Could not update match.');
+      onNotify(formatUserError(err, 'Could not update match.'));
     }
   };
 
@@ -184,7 +186,7 @@ export function OrganizerBracketsPanel({
       await adminDeleteMatch(match.tournamentId, match.id);
       onNotify(`Removed ${match.roundName} M${match.matchNumber}.`);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Could not delete match.');
+      onNotify(formatUserError(err, 'Could not delete match.'));
     }
   };
 
@@ -193,11 +195,15 @@ export function OrganizerBracketsPanel({
     setRoomId('');
     setRoomPassword('');
     setHostNotes('');
-    const existing = await fetchMatchRoomCredentials(match.tournamentId, match.id);
-    if (existing) {
-      setRoomId(existing.roomId);
-      setRoomPassword(existing.roomPassword);
-      setHostNotes(existing.hostNotes);
+    try {
+      const existing = await fetchMatchRoomCredentials(match.tournamentId, match.id);
+      if (existing) {
+        setRoomId(existing.roomId);
+        setRoomPassword(existing.roomPassword);
+        setHostNotes(existing.hostNotes);
+      }
+    } catch (err) {
+      onNotify(formatUserError(err, 'Could not load room credentials.'));
     }
   };
 
@@ -219,7 +225,7 @@ export function OrganizerBracketsPanel({
       );
       setRoomModalMatch(null);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Could not publish room credentials.');
+      onNotify(formatUserError(err, 'Could not publish room credentials.'));
     } finally {
       setSavingRoom(false);
     }
@@ -510,6 +516,7 @@ export function OrganizerBracketsPanel({
                       {m.format === 'bracket' ? (
                         <div className="flex flex-wrap items-center gap-1.5">
                           <input
+                            key={`${m.id}-a-${m.teamAName}`}
                             type="text"
                             defaultValue={m.teamAName}
                             onBlur={(e) => {
@@ -521,6 +528,7 @@ export function OrganizerBracketsPanel({
                           />
                           <span className="text-zinc-500">vs</span>
                           <input
+                            key={`${m.id}-b-${m.teamBName}`}
                             type="text"
                             defaultValue={m.teamBName}
                             onBlur={(e) => {
@@ -541,6 +549,7 @@ export function OrganizerBracketsPanel({
                       {m.format === 'bracket' ? (
                         <div className="flex items-center gap-1.5">
                           <input
+                            key={`${m.id}-as-${m.teamAScore}`}
                             type="number"
                             min={0}
                             max={99}
@@ -555,6 +564,7 @@ export function OrganizerBracketsPanel({
                           />
                           <span className="text-zinc-500">:</span>
                           <input
+                            key={`${m.id}-bs-${m.teamBScore}`}
                             type="number"
                             min={0}
                             max={99}
@@ -581,6 +591,7 @@ export function OrganizerBracketsPanel({
                         </div>
                       ) : (
                         <input
+                          key={`${m.id}-w-${m.winnerName}`}
                           type="text"
                           defaultValue={m.winnerName}
                           placeholder="Booyah winner..."

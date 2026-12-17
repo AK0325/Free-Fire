@@ -155,7 +155,7 @@ export function OrganizerWhatsAppPanel({
         );
       } else if (!res.configured) {
         onNotify(
-          'Add Meta WhatsApp Cloud API or Twilio WhatsApp credentials in Settings -> Secrets for automatic delivery, or use the WhatsApp button to send from your Organizer WhatsApp.'
+          'Add Meta WhatsApp Cloud API or Twilio WhatsApp credentials in Render Environment Variables for automatic delivery, or use the WhatsApp button to send from your Organizer WhatsApp.'
         );
       } else {
         onNotify(res.error || 'Could not deliver confirmation via WhatsApp API.');
@@ -380,13 +380,13 @@ export function OrganizerWhatsAppPanel({
                 ? 'Meta WhatsApp Business Cloud API Connected (100% Automatic)'
                 : activeProvider === 'twilio'
                   ? 'Twilio WhatsApp API Connected (100% Automatic)'
-                  : 'Connect WhatsApp API in Secrets for Hands-Free Automatic Sending'}
+                  : 'Connect WhatsApp API in Render Environment Variables for Hands-Free Sending'}
             </span>
           </p>
           <p className="text-[11px] text-zinc-400 leading-relaxed">
             {cloudConfigured
               ? 'Official confirmations are sent automatically from the Inferno Arena Organizer & Team to every registrant (with instant Organizer Team alerts to +91 99255 48062 / +91 84889 95518), and Room IDs dispatch automatically 10 minutes before match start.'
-              : 'To send confirmations and 10-minute Room IDs 100% automatically from your official Organizer WhatsApp number, add WHATSAPP_ACCESS_TOKEN + WHATSAPP_PHONE_NUMBER_ID (Meta Cloud API) or TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_WHATSAPP_FROM (Twilio) in Settings -> Secrets. Until connected, you can send directly from your Organizer WhatsApp below.'}
+              : 'To send confirmations and 10-minute Room IDs 100% automatically from your official Organizer WhatsApp number, add WHATSAPP_ACCESS_TOKEN + WHATSAPP_PHONE_NUMBER_ID (Meta Cloud API) or TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_WHATSAPP_FROM (Twilio) in Render Environment Variables. Until connected, you can send directly from your Organizer WhatsApp below.'}
           </p>
         </div>
         <a

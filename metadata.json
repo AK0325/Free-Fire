@@ -1,5 +1,5 @@
 {
-  "name": "Booyah Circuit — Free Fire Tournament Registration",
+  "name": "Inferno Arena Tournaments — Free Fire Tournament Registration",
   "description": "Register solo, duo, and squad rosters for Free Fire and Free Fire MAX tournaments with live slot tracking, UPI verification, and protected custom room delivery.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

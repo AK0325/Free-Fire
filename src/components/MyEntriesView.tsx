@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { type User } from 'firebase/auth';
+import { formatUserError } from '../firebase';
 import {
   cancelRegistration,
   fetchRoomCredentials,
@@ -129,7 +130,7 @@ export function MyEntriesView({
       await cancelRegistration(reg);
       setConfirmCancelId(null);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to cancel registration.');
+      setActionError(formatUserError(err, 'Unable to cancel registration.'));
     } finally {
       setBusyCancelId(null);
     }
@@ -163,7 +164,7 @@ export function MyEntriesView({
       onProfileUpdated(next);
       setProfileNotice('Player profile saved for one-click autofill.');
     } catch (err) {
-      setProfileNotice(err instanceof Error ? err.message : 'Could not save profile.');
+      setProfileNotice(formatUserError(err, 'Could not save profile.'));
     } finally {
       setSavingProfile(false);
     }

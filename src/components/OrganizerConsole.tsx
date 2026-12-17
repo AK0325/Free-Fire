@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { type User } from 'firebase/auth';
+import { formatUserError } from '../firebase';
 import {
   adminCreateTournament,
   adminDeleteTournament,
@@ -26,6 +27,7 @@ import {
 import {
   formatInr,
   formatScheduleDate,
+  toLocalDateTimeInputValue,
   type GameVersion,
   type MapImageKey,
   type MapName,
@@ -70,8 +72,8 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
   const [savingRoom, setSavingRoom] = useState(false);
 
   // Create tournament form state
-  const defaultStart = new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 16);
-  const defaultClose = new Date(Date.now() + 22 * 3600 * 1000).toISOString().slice(0, 16);
+  const defaultStart = toLocalDateTimeInputValue(new Date(Date.now() + 24 * 3600 * 1000));
+  const defaultClose = toLocalDateTimeInputValue(new Date(Date.now() + 22 * 3600 * 1000));
 
   const [title, setTitle] = useState('');
   const [gameVersion, setGameVersion] = useState<GameVersion>('Free Fire MAX');
@@ -81,12 +83,12 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
   const [entryFee, setEntryFee] = useState(100);
   const [prizePool, setPrizePool] = useState(2500);
   const [perKillReward, setPerKillReward] = useState(20);
-  const [upiId, setUpiId] = useState('booyahcircuit@okaxis');
+  const [upiId, setUpiId] = useState('');
   const [maxSlots, setMaxSlots] = useState(12);
   const [scheduledAt, setScheduledAt] = useState(defaultStart);
   const [registrationClosesAt, setRegistrationClosesAt] = useState(defaultClose);
   const [mapImageKey, setMapImageKey] = useState<MapImageKey>('bermuda');
-  const [organizerName, setOrganizerName] = useState('Booyah Circuit Esports');
+  const [organizerName, setOrganizerName] = useState('Inferno Arena Esports');
   const [rulesSummary, setRulesSummary] = useState(
     'Mobile & Tablet devices only (no emulators). Join custom room 10 minutes before match start. Character skills ON, Gun Attributes OFF. Teaming or scripts result in immediate disqualification.'
   );
@@ -100,7 +102,7 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
       const list = await fetchAllRegistrationsAdmin();
       setRegistrations(list);
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Could not load registrations.');
+      setFeedback(formatUserError(err, 'Could not load registrations.'));
     } finally {
       setLoadingRegs(false);
     }
@@ -143,7 +145,7 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
         `Updated ${reg.teamName} (Slot #${reg.slotNumber}) to ${nextStatus.toUpperCase()}.${extraNotice}`
       );
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Failed to update registration.');
+      setFeedback(formatUserError(err, 'Failed to update registration.'));
     } finally {
       setBusyRegId(null);
     }
@@ -154,11 +156,15 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
     setRoomIdInput('');
     setRoomPassInput('');
     setRoomNotesInput('');
-    const existing = await fetchRoomCredentials(t.id);
-    if (existing) {
-      setRoomIdInput(existing.roomId);
-      setRoomPassInput(existing.roomPassword);
-      setRoomNotesInput(existing.hostNotes);
+    try {
+      const existing = await fetchRoomCredentials(t.id);
+      if (existing) {
+        setRoomIdInput(existing.roomId);
+        setRoomPassInput(existing.roomPassword);
+        setRoomNotesInput(existing.hostNotes);
+      }
+    } catch (err) {
+      setFeedback(formatUserError(err, 'Could not load existing room credentials.'));
     }
   };
 
@@ -180,7 +186,7 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
       );
       setRoomModalTournament(null);
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Could not publish room credentials.');
+      setFeedback(formatUserError(err, 'Could not publish room credentials.'));
     } finally {
       setSavingRoom(false);
     }
@@ -188,8 +194,20 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
 
   const handleCreateTournament = async (e: React.FormEvent) => {
     e.preventDefault();
-    setCreatingTournament(true);
     setFeedback(null);
+
+    if (Number(entryFee) > 0 && !upiId.trim()) {
+      setFeedback('Enter your Organizer UPI ID for paid tournaments (or set Entry Fee to 0 for Free).');
+      return;
+    }
+    const startMs = new Date(scheduledAt).getTime();
+    const closeMs = new Date(registrationClosesAt).getTime();
+    if (!Number.isNaN(startMs) && !Number.isNaN(closeMs) && closeMs > startMs) {
+      setFeedback('Registration close time must be before the match start time.');
+      return;
+    }
+
+    setCreatingTournament(true);
     try {
       await adminCreateTournament({
         title,
@@ -213,7 +231,7 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
       setSection('tournaments');
       setFeedback('Tournament created and published live.');
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Could not create tournament.');
+      setFeedback(formatUserError(err, 'Could not create tournament.'));
     } finally {
       setCreatingTournament(false);
     }
@@ -230,7 +248,7 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
           : 'All sample tournaments already exist.'
       );
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Failed to seed sample tournaments.');
+      setFeedback(formatUserError(err, 'Failed to seed sample tournaments.'));
     } finally {
       setSeeding(false);
     }
@@ -241,7 +259,7 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
       await adminUpdateTournamentStatus(tournamentId, nextStatus);
       setFeedback(`Tournament status updated to ${nextStatus}.`);
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Failed to update status.');
+      setFeedback(formatUserError(err, 'Failed to update status.'));
     }
   };
 
@@ -251,7 +269,7 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
       setConfirmDeleteId(null);
       setFeedback('Tournament deleted.');
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Failed to delete tournament.');
+      setFeedback(formatUserError(err, 'Failed to delete tournament.'));
     }
   };
 
@@ -436,7 +454,7 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
               onClick={() =>
                 exportRegistrationsToCsv(
                   filteredRegs,
-                  `booyah-circuit-registrations-${new Date().toISOString().slice(0, 10)}.csv`
+                  `inferno-arena-registrations-${new Date().toISOString().slice(0, 10)}.csv`
                 )
               }
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#161920] hover:bg-[#20242E] border border-[#242832] text-xs font-medium text-zinc-100 transition-colors disabled:opacity-40"
@@ -990,10 +1008,11 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
               <input
                 type="text"
                 maxLength={100}
+                required={entryFee > 0}
                 disabled={entryFee === 0}
                 value={upiId}
                 onChange={(e) => setUpiId(e.target.value)}
-                placeholder="organizer@upi"
+                placeholder="yourname@okaxis"
                 className="w-full px-3.5 py-2.5 rounded-lg bg-[#0D0F13] border border-[#282C36] font-mono text-sm text-white placeholder:text-zinc-500 focus:border-orange-500 focus:outline-none disabled:opacity-50"
               />
             </div>

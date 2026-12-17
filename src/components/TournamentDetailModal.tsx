@@ -52,6 +52,14 @@ export function TournamentDetailModal({
   const canAccessRoom = isAdmin || myRegistration?.status === 'confirmed';
 
   useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  useEffect(() => {
     let active = true;
     setLoadingRoster(true);
     fetchTournamentRoster(tournament.id)
