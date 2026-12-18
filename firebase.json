@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "infernoarena-ff",
     "public": "dist",
     "ignore": [
       "firebase.json",
