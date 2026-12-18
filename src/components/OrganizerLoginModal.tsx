@@ -1,4 +1,5 @@
-import { LogIn, ShieldCheck, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Eye, EyeOff, KeyRound, Lock, LogIn, ShieldCheck, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { type User } from 'firebase/auth';
 
@@ -7,6 +8,10 @@ interface OrganizerLoginModalProps {
   isAdmin: boolean;
   authBusy: boolean;
   onClose: () => void;
+  onCredentialLogin: (
+    organizerId: string,
+    password: string
+  ) => Promise<'signed_in' | 'verified_needs_google' | 'invalid'>;
   onSignInOrganizer: () => Promise<void>;
   onSwitchAccount: () => Promise<void>;
   onOpenConsole: () => void;
@@ -17,10 +22,43 @@ export function OrganizerLoginModal({
   isAdmin,
   authBusy,
   onClose,
+  onCredentialLogin,
   onSignInOrganizer,
   onSwitchAccount,
   onOpenConsole,
 }: OrganizerLoginModalProps) {
+  const [organizerId, setOrganizerId] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [credVerified, setCredVerified] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleSubmitCredentials = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    if (!organizerId.trim() || !password) {
+      setErrorMsg('Enter both Organizer ID and Password.');
+      return;
+    }
+
+    setVerifying(true);
+    try {
+      const outcome = await onCredentialLogin(organizerId, password);
+      if (outcome === 'invalid') {
+        setErrorMsg('Invalid Organizer ID or Password. Please check and try again.');
+        return;
+      }
+      if (outcome === 'verified_needs_google') {
+        setCredVerified(true);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Sign-in failed. Please try again.');
+    } finally {
+      setVerifying(false);
+    }
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -41,10 +79,12 @@ export function OrganizerLoginModal({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-medium text-orange-400 mb-1">Admin Portal Access</p>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#F5B800] mb-1">
+              Inferno Arena · Admin Portal
+            </p>
             <h2
               id="organizer-login-title"
-              className="font-display text-3xl font-bold text-white leading-tight"
+              className="font-display text-3xl font-bold uppercase text-white leading-tight"
             >
               Organizer Login
             </h2>
@@ -59,66 +99,112 @@ export function OrganizerLoginModal({
           </button>
         </div>
 
-        <p className="text-xs text-zinc-400 leading-relaxed">
-          Organizer access is secured through verified Google Sign-In (no shared passwords). Sign in
-          with the authorized organizer Google account to create tournaments, verify UPI entries,
-          generate brackets, and publish Room IDs.
-        </p>
-
-        {/* Authorized Organizer Account Info */}
-        <div className="rounded-lg bg-[#0D0F13] border border-[#242832] p-4 space-y-2 text-xs">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-zinc-500">Auth Method</span>
-            <span className="font-medium text-zinc-200">Verified Google Sign-In</span>
-          </div>
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#1D2029]">
-            <span className="text-zinc-500">Access Level</span>
-            <span className="font-medium text-orange-400">Authorized Organizers Only</span>
-          </div>
-        </div>
-
-        {/* Dynamic Status & Action */}
+        {/* Already authenticated with Organizer access */}
         {user && isAdmin ? (
           <div className="space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
+            <div className="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-xs font-semibold text-emerald-400">
               <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>Signed in with Organizer privileges ({user.email})</span>
+              <span>Authenticated as Organizer ({user.email})</span>
             </div>
             <button
               type="button"
               onClick={onOpenConsole}
-              className="w-full py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-sm font-semibold text-white transition-colors"
+              className="clip-angled-sm w-full py-2.5 bg-[#E11D1D] hover:bg-[#C81818] text-xs font-bold uppercase tracking-wider text-white transition-colors"
             >
               Open Organizer Console
             </button>
           </div>
-        ) : user && !isAdmin ? (
-          <div className="space-y-3">
-            <p className="text-xs text-amber-300 leading-relaxed">
-              Currently signed in as <strong className="font-mono">{user.email}</strong>, which is a
-              player account. Switch to the authorized organizer Google account to unlock the admin
-              console.
+        ) : credVerified ? (
+          <div className="space-y-4">
+            <div className="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-xs font-semibold text-emerald-400">
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>Organizer ID & Password verified!</span>
+            </div>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Complete database authorization with your Admin Google account below (or enable
+              Email/Password for <span className="font-mono text-zinc-200">admin0018@infernoarena.app</span>{' '}
+              in Firebase Console for 1-step ID/Password login on any device).
             </p>
             <button
               type="button"
               disabled={authBusy}
-              onClick={() => void onSwitchAccount()}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-sm font-semibold text-white transition-colors disabled:opacity-60"
+              onClick={() => void (user ? onSwitchAccount() : onSignInOrganizer())}
+              className="clip-angled-sm w-full inline-flex items-center justify-center gap-2 py-2.5 bg-[#E11D1D] hover:bg-[#C81818] text-xs font-bold uppercase tracking-wider text-white transition-colors disabled:opacity-60"
             >
               <LogIn className="w-4 h-4" />
-              {authBusy ? 'Switching Account...' : 'Switch to Organizer Google Account'}
+              {authBusy
+                ? 'Connecting...'
+                : user
+                  ? 'Switch to Admin Google Account'
+                  : 'Complete Sign-In with Admin Google'}
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            disabled={authBusy}
-            onClick={() => void onSignInOrganizer()}
-            className="clip-angled-sm w-full inline-flex items-center justify-center gap-2 py-2.5 bg-[#E11D1D] hover:bg-[#C81818] text-xs font-bold uppercase tracking-wider text-white transition-colors disabled:opacity-60"
-          >
-            <LogIn className="w-4 h-4" />
-            {authBusy ? 'Signing In...' : 'Sign In with Google as Organizer'}
-          </button>
+          <form onSubmit={handleSubmitCredentials} className="space-y-4">
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Enter your Organizer ID and Password to manage tournaments, verify UPI screenshots &
+              UTRs, and publish custom Room IDs.
+            </p>
+
+            {errorMsg && (
+              <div className="px-3.5 py-2.5 rounded-lg bg-rose-500/10 border border-rose-500/35 text-xs text-rose-300">
+                {errorMsg}
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                  Organizer ID
+                </label>
+                <div className="relative">
+                  <KeyRound className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    required
+                    autoComplete="username"
+                    value={organizerId}
+                    onChange={(e) => setOrganizerId(e.target.value)}
+                    placeholder="Enter Organizer ID"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-[#0D0F13] border border-[#282C36] focus:border-[#E11D1D] focus:outline-none font-mono text-sm text-white placeholder:text-zinc-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-zinc-300 mb-1.5">Password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter Organizer Password"
+                    className="w-full pl-9 pr-10 py-2.5 rounded-lg bg-[#0D0F13] border border-[#282C36] focus:border-[#E11D1D] focus:outline-none font-mono text-sm text-white placeholder:text-zinc-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-white"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={verifying || authBusy}
+              className="clip-angled-sm w-full inline-flex items-center justify-center gap-2 py-2.5 bg-[#E11D1D] hover:bg-[#C81818] text-xs font-bold uppercase tracking-wider text-white transition-colors disabled:opacity-60"
+            >
+              <LogIn className="w-4 h-4" />
+              {verifying ? 'Verifying Credentials...' : 'Sign In as Organizer'}
+            </button>
+          </form>
         )}
       </motion.div>
     </motion.div>

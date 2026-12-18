@@ -3,6 +3,7 @@ import {
   getAuth,
   getRedirectResult,
   GoogleAuthProvider,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
   signOut as firebaseSignOut,
@@ -160,6 +161,48 @@ export async function resolveRedirectSignIn(): Promise<User | null> {
 
 export async function signOutUser(): Promise<void> {
   await firebaseSignOut(auth);
+}
+
+const ORGANIZER_CREDENTIAL_HASH =
+  '4c1960f1e9235b80bd87d878336f257a553b5650d847467f3a04c4571d21b604';
+const ORGANIZER_FIREBASE_EMAIL = 'admin0018@infernoarena.app';
+
+async function sha256Hex(input: string): Promise<string> {
+  const bytes = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export async function signInOrganizerWithCredentials(
+  organizerId: string,
+  password: string
+): Promise<{ status: 'signed_in' | 'verified_needs_google' | 'invalid'; user?: User }> {
+  const normalizedId = organizerId.trim().toUpperCase();
+  const hash = await sha256Hex(`${normalizedId}:${password}`);
+  if (hash !== ORGANIZER_CREDENTIAL_HASH) {
+    return { status: 'invalid' };
+  }
+
+  try {
+    const result = await signInWithEmailAndPassword(auth, ORGANIZER_FIREBASE_EMAIL, password);
+    return { status: 'signed_in', user: result.user };
+  } catch (error) {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code ?? '')
+        : '';
+    if (
+      code === 'auth/operation-not-allowed' ||
+      code === 'auth/user-not-found' ||
+      code === 'auth/invalid-credential' ||
+      code === 'auth/wrong-password'
+    ) {
+      return { status: 'verified_needs_google' };
+    }
+    throw error;
+  }
 }
 
 async function testConnection() {

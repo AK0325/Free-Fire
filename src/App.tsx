@@ -24,6 +24,7 @@ import {
   formatAuthError,
   formatUserError,
   resolveRedirectSignIn,
+  signInOrganizerWithCredentials,
   signInWithGoogle,
   signOutUser,
 } from './firebase';
@@ -241,6 +242,26 @@ function AppContent() {
     } finally {
       setAuthBusy(false);
     }
+  };
+
+  const handleOrganizerCredentialLogin = async (
+    organizerId: string,
+    password: string
+  ): Promise<'signed_in' | 'verified_needs_google' | 'invalid'> => {
+    const result = await signInOrganizerWithCredentials(organizerId, password);
+    if (result.status === 'signed_in' && result.user) {
+      setIsAdmin(true);
+      void adminPurgeSampleTournaments().catch(() => {});
+      setOrganizerLoginOpen(false);
+      setActiveTab('organizer');
+      return 'signed_in';
+    }
+    if (result.status === 'verified_needs_google' && user && isAdmin) {
+      setOrganizerLoginOpen(false);
+      setActiveTab('organizer');
+      return 'signed_in';
+    }
+    return result.status;
   };
 
   const handleOrganizerSignIn = async () => {
@@ -1811,6 +1832,7 @@ function AppContent() {
           isAdmin={isAdmin}
           authBusy={authBusy}
           onClose={() => setOrganizerLoginOpen(false)}
+          onCredentialLogin={handleOrganizerCredentialLogin}
           onSignInOrganizer={handleOrganizerSignIn}
           onSwitchAccount={handleOrganizerSwitchAccount}
           onOpenConsole={() => {

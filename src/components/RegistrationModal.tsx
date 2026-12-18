@@ -977,9 +977,23 @@ export function RegistrationModal({
             ) : (
               <div className="space-y-4">
                 {(() => {
+                  const hasCustomQr = Boolean(tournament.paymentQrImage?.trim());
                   const upiPayUri = tournament.upiId
                     ? `upi://pay?pa=${encodeURIComponent(tournament.upiId)}&pn=${encodeURIComponent(tournament.organizerName || 'Inferno Arena')}&am=${encodeURIComponent(String(tournament.entryFee))}&cu=INR&tn=${encodeURIComponent(tournament.title.slice(0, 40))}`
                     : '';
+
+                  const handleSaveQr = () => {
+                    if (hasCustomQr && tournament.paymentQrImage) {
+                      const link = document.createElement('a');
+                      link.href = tournament.paymentQrImage;
+                      link.download = `inferno-arena-${tournament.entryFee}inr-qr.jpg`;
+                      document.body.appendChild(link);
+                      link.click();
+                      document.body.removeChild(link);
+                    } else if (upiPayUri) {
+                      downloadQrPng(upiPayUri, `inferno-arena-${tournament.entryFee}inr-qr.png`);
+                    }
+                  };
 
                   return (
                     <div className="p-4 sm:p-5 rounded-lg bg-[#14161D] border border-[#2A2D38] flex flex-col sm:flex-row sm:items-center justify-between gap-5">
@@ -990,52 +1004,61 @@ export function RegistrationModal({
                             <strong className="font-mono text-white">
                               {formatInr(tournament.entryFee)}
                             </strong>{' '}
-                            by scanning QR or using UPI ID
+                            by scanning QR{tournament.upiId ? ' or using UPI ID' : ''}
                           </p>
-                          <p className="font-mono text-base font-bold text-[#F5B800] mt-1 break-all">
-                            {tournament.upiId || 'Contact organizer for UPI'}
-                          </p>
-                          {upiPayUri && (
+                          {tournament.upiId ? (
+                            <p className="font-mono text-base font-bold text-[#F5B800] mt-1 break-all">
+                              {tournament.upiId}
+                            </p>
+                          ) : hasCustomQr ? (
+                            <p className="font-mono text-xs font-bold text-[#F5B800] mt-1">
+                              Scan Official Organizer QR Code
+                            </p>
+                          ) : (
+                            <p className="font-mono text-sm font-medium text-zinc-400 mt-1">
+                              Contact organizer for UPI
+                            </p>
+                          )}
+                          {(hasCustomQr || upiPayUri) && (
                             <p className="text-[11px] text-zinc-400 mt-1">
-                              Scan QR in GPay / PhonePe / Paytm, or save QR to gallery and scan
-                              from your phone.
+                              Scan QR in GPay / PhonePe / Paytm, or tap Save QR to scan from your
+                              phone gallery.
                             </p>
                           )}
                         </div>
-                        {upiPayUri && (
+                        {(hasCustomQr || upiPayUri) && (
                           <div className="flex flex-wrap items-center gap-2">
-                            <a
-                              href={upiPayUri}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#E11D1D] hover:bg-[#C81818] text-xs font-semibold text-white transition-colors"
-                            >
-                              Pay via UPI App
-                              <ExternalLink className="w-3 h-3 opacity-85" />
-                            </a>
+                            {upiPayUri && (
+                              <a
+                                href={upiPayUri}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#E11D1D] hover:bg-[#C81818] text-xs font-semibold text-white transition-colors"
+                              >
+                                Pay via UPI App
+                                <ExternalLink className="w-3 h-3 opacity-85" />
+                              </a>
+                            )}
+                            {tournament.upiId && (
+                              <button
+                                type="button"
+                                onClick={handleCopyUpi}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22252E] hover:bg-[#2C303C] text-xs font-medium text-white transition-colors"
+                              >
+                                {copiedUpi ? (
+                                  <>
+                                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                    Copied UPI
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="w-3.5 h-3.5" />
+                                    Copy UPI ID
+                                  </>
+                                )}
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={handleCopyUpi}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22252E] hover:bg-[#2C303C] text-xs font-medium text-white transition-colors"
-                            >
-                              {copiedUpi ? (
-                                <>
-                                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                  Copied UPI
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="w-3.5 h-3.5" />
-                                  Copy UPI ID
-                                </>
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                downloadQrPng(
-                                  upiPayUri,
-                                  `inferno-arena-${tournament.entryFee}inr-qr.png`
-                                )
-                              }
+                              onClick={handleSaveQr}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22252E] hover:bg-[#2C303C] text-xs font-medium text-zinc-100 transition-colors"
                             >
                               <Download className="w-3.5 h-3.5 text-[#F5B800]" />
@@ -1045,7 +1068,18 @@ export function RegistrationModal({
                         )}
                       </div>
 
-                      {upiPayUri && (
+                      {hasCustomQr && tournament.paymentQrImage ? (
+                        <div className="flex flex-col items-center gap-1.5 shrink-0 p-2.5 rounded-lg bg-white/5 border border-white/10">
+                          <img
+                            src={tournament.paymentQrImage}
+                            alt={`Official UPI QR code to pay ${formatInr(tournament.entryFee)}`}
+                            className="w-40 h-40 rounded bg-white object-contain p-1"
+                          />
+                          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#F5B800]">
+                            Scan & Pay · {formatInr(tournament.entryFee)}
+                          </span>
+                        </div>
+                      ) : upiPayUri ? (
                         <div className="flex flex-col items-center gap-1.5 shrink-0 p-2.5 rounded-lg bg-white/5 border border-white/10">
                           <QrCodeSvg
                             value={upiPayUri}
@@ -1056,7 +1090,7 @@ export function RegistrationModal({
                             Scan & Pay · {formatInr(tournament.entryFee)}
                           </span>
                         </div>
-                      )}
+                      ) : null}
                     </div>
                   );
                 })()}

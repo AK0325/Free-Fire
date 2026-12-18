@@ -45,6 +45,7 @@ export interface Tournament {
   prizePool: number;
   perKillReward: number;
   upiId: string;
+  paymentQrImage?: string;
   maxSlots: number;
   registeredSlots: number;
   scheduledAt: string;

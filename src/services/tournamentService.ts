@@ -44,6 +44,7 @@ import {
 } from '../types';
 
 export const BOOTSTRAP_ADMIN_EMAIL = 'ankitkumar048123@gmail.com';
+export const ORGANIZER_AUTH_EMAIL = 'admin0018@infernoarena.app';
 
 export const SAMPLE_TOURNAMENT_IDS = [
   'ff_bermuda_squad_s14',
@@ -87,8 +88,11 @@ export async function adminPurgeSampleTournaments(): Promise<number> {
 }
 
 export async function checkUserIsAdmin(user: User | null): Promise<boolean> {
-  if (!user || !user.emailVerified) return false;
-  if (user.email?.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL) return true;
+  if (!user) return false;
+  const email = user.email?.toLowerCase();
+  if (email === ORGANIZER_AUTH_EMAIL) return true;
+  if (!user.emailVerified) return false;
+  if (email === BOOTSTRAP_ADMIN_EMAIL) return true;
   const path = `admins/${user.uid}`;
   try {
     const snap = await getDoc(doc(db, 'admins', user.uid));
@@ -692,6 +696,7 @@ export interface CreateTournamentInput {
   prizePool: number;
   perKillReward: number;
   upiId: string;
+  paymentQrImage?: string;
   maxSlots: number;
   scheduledAt: string;
   registrationClosesAt: string;
@@ -716,6 +721,9 @@ export async function adminCreateTournament(input: CreateTournamentInput): Promi
     prizePool: Math.max(0, Math.min(1000000, Math.round(input.prizePool))),
     perKillReward: Math.max(0, Math.min(10000, Math.round(input.perKillReward))),
     upiId: input.upiId.trim().slice(0, VALIDATION.UPI_MAX),
+    ...(input.paymentQrImage?.trim()
+      ? { paymentQrImage: input.paymentQrImage.trim().slice(0, VALIDATION.PAYMENT_SCREENSHOT_MAX) }
+      : {}),
     maxSlots: Math.max(2, Math.min(100, Math.round(input.maxSlots))),
     registeredSlots: 0,
     scheduledAt: input.scheduledAt,
@@ -758,6 +766,7 @@ export interface UpdateTournamentInput {
   prizePool: number;
   perKillReward: number;
   upiId: string;
+  paymentQrImage?: string;
   maxSlots: number;
   scheduledAt: string;
   registrationClosesAt: string;
@@ -784,6 +793,14 @@ export async function adminUpdateTournament(
       prizePool: Math.max(0, Math.min(1000000, Math.round(input.prizePool))),
       perKillReward: Math.max(0, Math.min(10000, Math.round(input.perKillReward))),
       upiId: cleanEntryFee === 0 ? '' : input.upiId.trim().slice(0, VALIDATION.UPI_MAX),
+      ...(input.paymentQrImage !== undefined
+        ? {
+            paymentQrImage:
+              cleanEntryFee === 0
+                ? ''
+                : input.paymentQrImage.trim().slice(0, VALIDATION.PAYMENT_SCREENSHOT_MAX),
+          }
+        : {}),
       maxSlots: cleanMaxSlots,
       scheduledAt: input.scheduledAt,
       registrationClosesAt: input.registrationClosesAt,

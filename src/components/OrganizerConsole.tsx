@@ -45,6 +45,7 @@ import {
 import { OrganizerBracketsPanel } from './OrganizerBracketsPanel';
 import { OrganizerWhatsAppPanel } from './OrganizerWhatsAppPanel';
 import { QrCodeSvg } from './QrCodeSvg';
+import { compressPaymentScreenshot } from '../utils/imageCompress';
 import {
   buildRegistrationConfirmationMessage,
   buildWhatsAppLink,
@@ -93,6 +94,8 @@ export function OrganizerConsole({
   const [editPrizePool, setEditPrizePool] = useState(0);
   const [editPerKill, setEditPerKill] = useState(0);
   const [editUpiId, setEditUpiId] = useState('');
+  const [editPaymentQrImage, setEditPaymentQrImage] = useState('');
+  const [uploadingEditQr, setUploadingEditQr] = useState(false);
   const [editMaxSlots, setEditMaxSlots] = useState(12);
   const [editScheduledAt, setEditScheduledAt] = useState('');
   const [editClosesAt, setEditClosesAt] = useState('');
@@ -114,6 +117,8 @@ export function OrganizerConsole({
   const [prizePool, setPrizePool] = useState(2500);
   const [perKillReward, setPerKillReward] = useState(20);
   const [upiId, setUpiId] = useState('');
+  const [paymentQrImage, setPaymentQrImage] = useState('');
+  const [uploadingQr, setUploadingQr] = useState(false);
   const [maxSlots, setMaxSlots] = useState(12);
   const [scheduledAt, setScheduledAt] = useState(defaultStart);
   const [registrationClosesAt, setRegistrationClosesAt] = useState(defaultClose);
@@ -188,6 +193,7 @@ export function OrganizerConsole({
     setEditPrizePool(t.prizePool);
     setEditPerKill(t.perKillReward);
     setEditUpiId(t.upiId);
+    setEditPaymentQrImage(t.paymentQrImage ?? '');
     setEditMaxSlots(t.maxSlots);
     setEditScheduledAt(t.scheduledAt);
     setEditClosesAt(t.registrationClosesAt);
@@ -201,8 +207,8 @@ export function OrganizerConsole({
     if (!editModalTournament) return;
     setFeedback(null);
 
-    if (Number(editEntryFee) > 0 && !editUpiId.trim()) {
-      setFeedback('Enter your Organizer UPI ID for paid tournaments.');
+    if (Number(editEntryFee) > 0 && !editUpiId.trim() && !editPaymentQrImage.trim()) {
+      setFeedback('Enter your Organizer UPI ID or upload a Payment QR Code for paid tournaments.');
       return;
     }
     const startMs = new Date(editScheduledAt).getTime();
@@ -220,6 +226,7 @@ export function OrganizerConsole({
         prizePool: Number(editPrizePool),
         perKillReward: Number(editPerKill),
         upiId: editUpiId,
+        paymentQrImage: Number(editEntryFee) === 0 ? '' : editPaymentQrImage,
         maxSlots: Number(editMaxSlots),
         scheduledAt: editScheduledAt,
         registrationClosesAt: editClosesAt,
@@ -282,8 +289,10 @@ export function OrganizerConsole({
     e.preventDefault();
     setFeedback(null);
 
-    if (Number(entryFee) > 0 && !upiId.trim()) {
-      setFeedback('Enter your Organizer UPI ID for paid tournaments (or set Entry Fee to 0 for Free).');
+    if (Number(entryFee) > 0 && !upiId.trim() && !paymentQrImage.trim()) {
+      setFeedback(
+        'Enter your Organizer UPI ID or upload a Payment QR Code for paid tournaments (or set Entry Fee to 0 for Free).'
+      );
       return;
     }
     const startMs = new Date(scheduledAt).getTime();
@@ -305,6 +314,7 @@ export function OrganizerConsole({
         prizePool: Number(prizePool),
         perKillReward: Number(perKillReward),
         upiId: Number(entryFee) === 0 ? '' : upiId,
+        paymentQrImage: Number(entryFee) === 0 ? '' : paymentQrImage,
         maxSlots: Number(maxSlots),
         scheduledAt,
         registrationClosesAt,
@@ -314,6 +324,7 @@ export function OrganizerConsole({
         createdBy: user.uid,
       });
       setTitle('');
+      setPaymentQrImage('');
       setSection('tournaments');
       setFeedback('Tournament created and published live.');
     } catch (err) {
@@ -1142,14 +1153,14 @@ export function OrganizerConsole({
               <input
                 type="text"
                 maxLength={100}
-                required={entryFee > 0}
+                required={entryFee > 0 && !paymentQrImage}
                 disabled={entryFee === 0}
                 value={upiId}
                 onChange={(e) => setUpiId(e.target.value)}
                 placeholder="yourname@okaxis"
                 className="w-full px-3.5 py-2.5 rounded-lg bg-[#0D0F13] border border-[#282C36] font-mono text-sm text-white placeholder:text-zinc-500 focus:border-[#E11D1D] focus:outline-none disabled:opacity-50"
               />
-              {entryFee > 0 && upiId.trim().includes('@') && (
+              {entryFee > 0 && !paymentQrImage && upiId.trim().includes('@') && (
                 <div className="mt-2.5 p-2.5 rounded-lg bg-[#161920] border border-[#262B36] flex items-center gap-3">
                   <QrCodeSvg
                     value={`upi://pay?pa=${encodeURIComponent(upiId.trim())}&pn=${encodeURIComponent(organizerName.trim() || 'Inferno Arena')}&am=${encodeURIComponent(String(entryFee))}&cu=INR&tn=${encodeURIComponent((title.trim() || 'Tournament Entry').slice(0, 40))}`}
@@ -1161,11 +1172,104 @@ export function OrganizerConsole({
                       Auto-Generated Player QR Ready
                     </p>
                     <p className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
-                      Players will scan this QR to pay {formatInr(entryFee)} and upload their
-                      screenshot + UTR.
+                      Or upload your own GPay / PhonePe / Paytm QR image right next to this field.
                     </p>
                   </div>
                 </div>
+              )}
+            </div>
+
+            {/* Manual Organizer Payment QR Code Upload */}
+            <div>
+              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                Upload Custom Payment QR Code{' '}
+                <span className="text-zinc-500">
+                  {entryFee === 0 ? '(Not required for free)' : '(Optional — overrides auto QR)'}
+                </span>
+              </label>
+              {entryFee === 0 ? (
+                <div className="px-3.5 py-2.5 rounded-lg bg-[#0D0F13]/60 border border-[#242832] text-xs text-zinc-500">
+                  Free tournament — no payment QR needed.
+                </div>
+              ) : paymentQrImage ? (
+                <div className="p-2.5 rounded-lg bg-[#161920] border border-emerald-500/35 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={paymentQrImage}
+                      alt="Uploaded custom UPI QR preview"
+                      className="w-16 h-16 rounded bg-white object-contain p-1 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-emerald-400">Custom QR Uploaded</p>
+                      <p className="text-[11px] text-zinc-400 mt-0.5">
+                        Players will see and scan this exact QR code.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <label className="cursor-pointer px-2.5 py-1.5 rounded bg-[#232734] hover:bg-[#2C3140] text-[11px] font-medium text-white transition-colors">
+                      Replace
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          setUploadingQr(true);
+                          setFeedback(null);
+                          try {
+                            const compressed = await compressPaymentScreenshot(file);
+                            setPaymentQrImage(compressed);
+                          } catch (err) {
+                            setFeedback(
+                              err instanceof Error ? err.message : 'Could not process QR image.'
+                            );
+                          } finally {
+                            setUploadingQr(false);
+                          }
+                        }}
+                        className="sr-only"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentQrImage('')}
+                      className="p-1.5 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300"
+                      aria-label="Remove uploaded QR"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <label className="cursor-pointer flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-[#0D0F13] border border-dashed border-[#343846] hover:border-[#F5B800]/60 text-xs font-medium text-zinc-200 transition-colors">
+                  <ImageIcon className="w-4 h-4 text-[#F5B800]" />
+                  {uploadingQr ? 'Processing QR...' : 'Upload GPay / PhonePe / Paytm QR Image'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingQr}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      setUploadingQr(true);
+                      setFeedback(null);
+                      try {
+                        const compressed = await compressPaymentScreenshot(file);
+                        setPaymentQrImage(compressed);
+                      } catch (err) {
+                        setFeedback(
+                          err instanceof Error ? err.message : 'Could not process QR image.'
+                        );
+                      } finally {
+                        setUploadingQr(false);
+                      }
+                    }}
+                    className="sr-only"
+                  />
+                </label>
               )}
             </div>
 
@@ -1344,7 +1448,7 @@ export function OrganizerConsole({
                 <input
                   type="text"
                   maxLength={100}
-                  required={editEntryFee > 0}
+                  required={editEntryFee > 0 && !editPaymentQrImage}
                   disabled={editEntryFee === 0}
                   value={editUpiId}
                   onChange={(e) => setEditUpiId(e.target.value)}
@@ -1365,6 +1469,87 @@ export function OrganizerConsole({
                   className="w-full px-3 py-2 rounded bg-[#09090B] border border-[#262932] text-sm text-white focus:border-zinc-400 focus:outline-none"
                 />
               </div>
+
+              {editEntryFee > 0 && (
+                <div className="sm:col-span-2">
+                  <label className="block font-medium text-zinc-300 mb-1">
+                    Custom Payment QR Code Image (Optional — overrides auto QR)
+                  </label>
+                  {editPaymentQrImage ? (
+                    <div className="p-2.5 rounded bg-[#09090B] border border-emerald-500/35 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={editPaymentQrImage}
+                          alt="Tournament custom QR preview"
+                          className="w-14 h-14 rounded bg-white object-contain p-1"
+                        />
+                        <span className="text-xs text-emerald-400 font-medium">
+                          Custom QR active for players
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <label className="cursor-pointer px-2.5 py-1 rounded bg-[#232734] hover:bg-[#2C3140] text-xs text-white">
+                          Replace
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (!file) return;
+                              setUploadingEditQr(true);
+                              try {
+                                setEditPaymentQrImage(await compressPaymentScreenshot(file));
+                              } catch (err) {
+                                setFeedback(
+                                  err instanceof Error ? err.message : 'Could not process QR image.'
+                                );
+                              } finally {
+                                setUploadingEditQr(false);
+                              }
+                            }}
+                            className="sr-only"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setEditPaymentQrImage('')}
+                          className="p-1.5 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-300"
+                          aria-label="Remove custom QR"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <label className="cursor-pointer flex items-center justify-center gap-2 px-3 py-2.5 rounded bg-[#09090B] border border-dashed border-[#343846] hover:border-[#F5B800]/60 text-xs text-zinc-300">
+                      <ImageIcon className="w-4 h-4 text-[#F5B800]" />
+                      {uploadingEditQr ? 'Processing QR...' : 'Upload Custom Payment QR Image'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingEditQr}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          setUploadingEditQr(true);
+                          try {
+                            setEditPaymentQrImage(await compressPaymentScreenshot(file));
+                          } catch (err) {
+                            setFeedback(
+                              err instanceof Error ? err.message : 'Could not process QR image.'
+                            );
+                          } finally {
+                            setUploadingEditQr(false);
+                          }
+                        }}
+                        className="sr-only"
+                      />
+                    </label>
+                  )}
+                </div>
+              )}
 
               <div className="sm:col-span-2">
                 <label className="block font-medium text-zinc-300 mb-1">Status</label>

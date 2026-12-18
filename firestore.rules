@@ -23,7 +23,10 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        request.auth.token.email == 'admin0018@infernoarena.app'
+      );
     }
 
     function isValidId(id) {
@@ -35,9 +38,14 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isVerifiedUser() && (
-        request.auth.token.email == 'ankitkumar048123@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      return isSignedIn() && (
+        request.auth.token.email == 'admin0018@infernoarena.app' ||
+        (
+          request.auth.token.email_verified == true && (
+            request.auth.token.email == 'ankitkumar048123@gmail.com' ||
+            exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          )
+        )
       );
     }
 
@@ -93,7 +101,7 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'title', 'gameVersion', 'mode', 'mapName', 'perspective',
-        'entryFee', 'prizePool', 'perKillReward', 'upiId',
+        'entryFee', 'prizePool', 'perKillReward', 'upiId', 'paymentQrImage',
         'maxSlots', 'registeredSlots', 'scheduledAt', 'registrationClosesAt',
         'status', 'mapImageKey', 'rulesSummary', 'organizerName',
         'createdBy', 'createdAt', 'updatedAt'
@@ -107,6 +115,11 @@ service cloud.firestore {
       data.prizePool is number && data.prizePool >= 0 && data.prizePool <= 1000000 &&
       data.perKillReward is number && data.perKillReward >= 0 && data.perKillReward <= 10000 &&
       data.upiId is string && data.upiId.size() <= 100 &&
+      (!('paymentQrImage' in data) || (
+        data.paymentQrImage is string &&
+        data.paymentQrImage.size() <= 360000 &&
+        (data.paymentQrImage == '' || (data.paymentQrImage.size() >= 22 && data.paymentQrImage[0:11] == 'data:image/'))
+      )) &&
       data.maxSlots is number && data.maxSlots >= 2 && data.maxSlots <= 100 &&
       data.registeredSlots is number && data.registeredSlots >= 0 && data.registeredSlots <= data.maxSlots &&
       data.scheduledAt is string && data.scheduledAt.size() >= 10 && data.scheduledAt.size() <= 40 &&
