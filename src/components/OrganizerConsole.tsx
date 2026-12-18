@@ -9,7 +9,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -20,7 +19,6 @@ import {
   adminDeleteTournament,
   adminPublishRoomCredentials,
   adminRefreshExpiredTournaments,
-  adminSeedSampleTournaments,
   adminUpdateTournament,
   adminUpdateTournamentStatus,
   adminVerifyRegistration,
@@ -54,12 +52,21 @@ import {
 interface OrganizerConsoleProps {
   user: User;
   tournaments: Tournament[];
+  initialSection?: 'registrations' | 'whatsapp' | 'brackets' | 'tournaments' | 'create';
 }
 
-export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
+export function OrganizerConsole({
+  user,
+  tournaments,
+  initialSection = 'tournaments',
+}: OrganizerConsoleProps) {
   const [section, setSection] = useState<
     'registrations' | 'whatsapp' | 'brackets' | 'tournaments' | 'create'
-  >('registrations');
+  >(initialSection);
+
+  useEffect(() => {
+    setSection(initialSection);
+  }, [initialSection]);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [loadingRegs, setLoadingRegs] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'all' | RegistrationStatus>('all');
@@ -113,7 +120,6 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
     'Mobile & Tablet devices only (no emulators). Join custom room 10 minutes before match start. Character skills ON, Gun Attributes OFF. Teaming or scripts result in immediate disqualification.'
   );
   const [creatingTournament, setCreatingTournament] = useState(false);
-  const [seeding, setSeeding] = useState(false);
   const [refreshingDates, setRefreshingDates] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
@@ -314,23 +320,6 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
     }
   };
 
-  const handleSeedSamples = async () => {
-    setSeeding(true);
-    setFeedback(null);
-    try {
-      const count = await adminSeedSampleTournaments(user.uid);
-      setFeedback(
-        count > 0
-          ? `Added ${count} sample Free Fire tournaments to Firestore.`
-          : 'All sample tournaments already exist.'
-      );
-    } catch (err) {
-      setFeedback(formatUserError(err, 'Failed to seed sample tournaments.'));
-    } finally {
-      setSeeding(false);
-    }
-  };
-
   const expiredOpenCount = tournaments.filter(
     (t) => t.status === 'open' && isRegistrationDeadlinePassed(t.registrationClosesAt)
   ).length;
@@ -426,15 +415,6 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
                 : `Roll Forward Expired (${expiredOpenCount})`}
             </button>
           )}
-          <button
-            type="button"
-            onClick={handleSeedSamples}
-            disabled={seeding}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#191C23] hover:bg-[#232732] border border-[#2B303B] text-xs font-medium text-zinc-200 transition-colors whitespace-nowrap disabled:opacity-60"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#F5B800]" />
-            {seeding ? 'Loading...' : 'Load Sample Tournaments'}
-          </button>
           <button
             type="button"
             onClick={() => setSection('create')}
@@ -799,26 +779,19 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
         <div className="space-y-4">
           {tournaments.length === 0 ? (
             <div className="bg-[#121418] border border-[#242832] rounded-xl p-10 text-center">
-              <p className="text-sm font-medium text-zinc-200 mb-2">No tournaments created yet</p>
+              <p className="text-sm font-medium text-zinc-200 mb-2">No tournaments published yet</p>
               <p className="text-xs text-zinc-400 mb-5">
-                Create a custom Free Fire match or load 4 ready-made tournament templates.
+                Only tournaments you create will be shown to players on Inferno Arena.
               </p>
               <div className="flex items-center justify-center gap-3">
                 <button
                   type="button"
-                  onClick={handleSeedSamples}
-                  disabled={seeding}
-                  className="px-4 py-2 rounded-lg bg-[#1D212B] hover:bg-[#272C39] text-xs font-semibold text-white"
+                  onClick={() => setSection('create')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#E11D1D] hover:bg-[#B91C1C] text-xs font-semibold text-white"
                 >
-                  Load Sample Tournaments
+                  <Plus className="w-3.5 h-3.5" />
+                  Create Tournament
                 </button>
-                  <button
-                    type="button"
-                    onClick={() => setSection('create')}
-                    className="px-4 py-2 rounded-lg bg-[#E11D1D] hover:bg-[#B91C1C] text-xs font-semibold text-white"
-                  >
-                    Create Custom Match
-                  </button>
               </div>
             </div>
           ) : (
@@ -931,9 +904,10 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
                                 type="button"
                                 onClick={() => setConfirmDeleteId(t.id)}
                                 aria-label={`Delete ${t.title}`}
-                                className="p-1.5 rounded text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/35 text-rose-300 font-medium transition-colors"
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Delete
                               </button>
                             )}
                           </div>

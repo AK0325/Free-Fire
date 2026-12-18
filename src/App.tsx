@@ -13,9 +13,10 @@ import {
   LayoutGrid,
   List,
   MessageCircle,
+  Plus,
   RefreshCw,
   Search,
-  Sparkles,
+  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -27,8 +28,9 @@ import {
   signOutUser,
 } from './firebase';
 import {
+  adminDeleteTournament,
+  adminPurgeSampleTournaments,
   adminRefreshExpiredTournaments,
-  adminSeedSampleTournaments,
   checkUserIsAdmin,
   fetchRecentChampions,
   fetchUserProfile,
@@ -96,7 +98,11 @@ function AppContent() {
   const [registerModalTournament, setRegisterModalTournament] = useState<Tournament | null>(null);
   const [editingRegistration, setEditingRegistration] = useState<Registration | null>(null);
   const [organizerLoginOpen, setOrganizerLoginOpen] = useState(false);
-  const [seedingFromEmpty, setSeedingFromEmpty] = useState(false);
+  const [organizerStartSection, setOrganizerStartSection] = useState<
+    'registrations' | 'tournaments' | 'create'
+  >('tournaments');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingTournamentId, setDeletingTournamentId] = useState<string | null>(null);
   const [refreshingDates, setRefreshingDates] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
 
@@ -125,6 +131,9 @@ function AppContent() {
           ]);
           setIsAdmin(adminFlag);
           setUserProfile(profile);
+          if (adminFlag) {
+            void adminPurgeSampleTournaments().catch(() => {});
+          }
         } catch {
           setIsAdmin(false);
           setUserProfile(null);
@@ -299,13 +308,24 @@ function AppContent() {
     setRegisterModalTournament(tournament);
   };
 
-  const handleSeedFromEmpty = async () => {
-    if (!user || !isAdmin) return;
-    setSeedingFromEmpty(true);
+  const handleOpenCreateTournament = () => {
+    setOrganizerStartSection('create');
+    setActiveTab('organizer');
+  };
+
+  const handleDeleteTournamentFromBoard = async (tournamentId: string) => {
+    setDeletingTournamentId(tournamentId);
+    setAuthNotice(null);
     try {
-      await adminSeedSampleTournaments(user.uid);
+      await adminDeleteTournament(tournamentId);
+      setConfirmDeleteId(null);
+      if (selectedTournament?.id === tournamentId) {
+        setSelectedTournament(null);
+      }
+    } catch (err) {
+      setAuthNotice(formatUserError(err, 'Could not delete tournament.'));
     } finally {
-      setSeedingFromEmpty(false);
+      setDeletingTournamentId(null);
     }
   };
 
@@ -578,8 +598,18 @@ function AppContent() {
                         </h1>
                       </div>
 
-                      {/* Search + Grid/List Toggle */}
-                      <div className="flex items-center gap-2.5">
+                      {/* Search + Grid/List Toggle + Admin Create */}
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={handleOpenCreateTournament}
+                            className="clip-angled-sm inline-flex items-center gap-1.5 px-4 py-2 bg-[#E11D1D] hover:bg-[#C81818] text-xs font-bold uppercase tracking-wider text-white transition-colors whitespace-nowrap shrink-0"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            Create Tournament
+                          </button>
+                        )}
                         <div className="relative flex-1 sm:flex-initial">
                           <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                           <input
@@ -720,24 +750,26 @@ function AppContent() {
                       <p className="text-sm text-zinc-400 leading-relaxed mb-6">
                         {tournaments.length === 0
                           ? isAdmin
-                            ? 'Load 4 ready-to-play Free Fire tournament schedules into Firestore or create your own custom lobby from the Organizer Console.'
-                            : 'Upcoming Free Fire Squad, Duo, Solo, and Clash Squad tournaments will appear here as soon as the organizer publishes them.'
+                            ? 'Only tournaments you publish will appear here. Create your first live Free Fire tournament now.'
+                            : 'No live tournaments are open right now. New Inferno Arena lobbies will appear here as soon as the organizer publishes them.'
                           : 'Try clearing Open Only / Free Entry or switching back to All formats.'}
                       </p>
                       {tournaments.length === 0 && isAdmin ? (
                         <div className="flex flex-wrap items-center justify-center gap-3">
                           <button
                             type="button"
-                            onClick={handleSeedFromEmpty}
-                            disabled={seedingFromEmpty}
-                            className="clip-angled-sm inline-flex items-center gap-2 px-5 py-2.5 bg-[#E11D1D] hover:bg-[#C81818] text-xs font-bold uppercase tracking-wider text-white transition-colors disabled:opacity-60"
+                            onClick={handleOpenCreateTournament}
+                            className="clip-angled-sm inline-flex items-center gap-2 px-5 py-2.5 bg-[#E11D1D] hover:bg-[#C81818] text-xs font-bold uppercase tracking-wider text-white transition-colors"
                           >
-                            <Sparkles className="w-4 h-4" />
-                            {seedingFromEmpty ? 'Publishing...' : 'Load 4 Sample Tournaments'}
+                            <Plus className="w-4 h-4" />
+                            Create Tournament
                           </button>
                           <button
                             type="button"
-                            onClick={() => setActiveTab('organizer')}
+                            onClick={() => {
+                              setOrganizerStartSection('tournaments');
+                              setActiveTab('organizer');
+                            }}
                             className="px-5 py-2.5 bg-[#1B1D26] hover:bg-[#262936] text-xs font-bold uppercase tracking-wider text-white transition-colors"
                           >
                             Open Organizer Console
@@ -923,6 +955,36 @@ function AppContent() {
                                   >
                                     {isOpen ? 'Register' : 'Closed'}
                                   </button>
+                                )}
+                                {isAdmin && (
+                                  confirmDeleteId === t.id ? (
+                                    <div className="inline-flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        disabled={deletingTournamentId === t.id}
+                                        onClick={() => void handleDeleteTournamentFromBoard(t.id)}
+                                        className="px-3 py-2 bg-rose-600 hover:bg-rose-500 text-xs font-bold uppercase tracking-wider text-white transition-colors disabled:opacity-60"
+                                      >
+                                        {deletingTournamentId === t.id ? 'Deleting...' : 'Confirm'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setConfirmDeleteId(null)}
+                                        className="px-2.5 py-2 border border-[#2C2E3B] text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white transition-colors"
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteId(t.id)}
+                                      className="inline-flex items-center gap-1 px-3 py-2 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/35 text-xs font-bold uppercase tracking-wider text-rose-300 transition-colors"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                      Delete
+                                    </button>
+                                  )
                                 )}
                               </div>
                             </div>
@@ -1143,6 +1205,45 @@ function AppContent() {
                                   </motion.button>
                                 )}
                               </div>
+
+                              {/* Organizer Direct Delete Control */}
+                              {isAdmin && (
+                                <div className="mt-3 pt-3 border-t border-[#20222C] flex items-center justify-between gap-2">
+                                  <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                                    Organizer Control
+                                  </span>
+                                  {confirmDeleteId === t.id ? (
+                                    <div className="inline-flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        disabled={deletingTournamentId === t.id}
+                                        onClick={() => void handleDeleteTournamentFromBoard(t.id)}
+                                        className="px-3 py-1 bg-rose-600 hover:bg-rose-500 text-[11px] font-bold uppercase tracking-wider text-white transition-colors disabled:opacity-60"
+                                      >
+                                        {deletingTournamentId === t.id
+                                          ? 'Deleting...'
+                                          : 'Confirm Delete'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setConfirmDeleteId(null)}
+                                        className="px-2.5 py-1 border border-[#2C2E3B] text-[11px] font-bold uppercase tracking-wider text-zinc-400 hover:text-white transition-colors"
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteId(t.id)}
+                                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/35 text-[11px] font-bold uppercase tracking-wider text-rose-300 transition-colors"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                      Delete Tournament
+                                    </button>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </motion.article>
                         );
@@ -1525,7 +1626,11 @@ function AppContent() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18, ease: EASE_SHARP }}
             >
-              <OrganizerConsole user={user} tournaments={tournaments} />
+              <OrganizerConsole
+                user={user}
+                tournaments={tournaments}
+                initialSection={organizerStartSection}
+              />
             </motion.div>
           )}
         </AnimatePresence>

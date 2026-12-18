@@ -45,6 +45,47 @@ import {
 
 export const BOOTSTRAP_ADMIN_EMAIL = 'ankitkumar048123@gmail.com';
 
+export const SAMPLE_TOURNAMENT_IDS = [
+  'ff_bermuda_squad_s14',
+  'ff_clash_squad_cup_08',
+  'ff_purgatory_duo_blitz',
+  'ff_open_solo_scrim',
+] as const;
+
+const SAMPLE_TOURNAMENT_ID_SET = new Set<string>(SAMPLE_TOURNAMENT_IDS);
+
+export function isSampleTournamentId(id: string): boolean {
+  return SAMPLE_TOURNAMENT_ID_SET.has(id);
+}
+
+export async function adminPurgeSampleTournaments(): Promise<number> {
+  const batch = writeBatch(db);
+  let foundCount = 0;
+
+  for (const id of SAMPLE_TOURNAMENT_IDS) {
+    try {
+      const ref = doc(db, 'tournaments', id);
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        batch.delete(ref);
+        foundCount += 1;
+      }
+    } catch {
+      // Skip if unreadable
+    }
+  }
+
+  if (foundCount > 0) {
+    try {
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, 'tournaments');
+    }
+  }
+
+  return foundCount;
+}
+
 export async function checkUserIsAdmin(user: User | null): Promise<boolean> {
   if (!user || !user.emailVerified) return false;
   if (user.email?.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL) return true;
@@ -70,10 +111,12 @@ export function subscribeTournaments(
   return onSnapshot(
     q,
     (snap) => {
-      const list: Tournament[] = snap.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<Tournament, 'id'>),
-      }));
+      const list: Tournament[] = snap.docs
+        .filter((d) => !isSampleTournamentId(d.id))
+        .map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<Tournament, 'id'>),
+        }));
       list.sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
       onData(list);
     },
