@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  CalendarClock,
   Check,
   Download,
   KeyRound,
@@ -18,6 +19,7 @@ import {
   adminCreateTournament,
   adminDeleteTournament,
   adminPublishRoomCredentials,
+  adminRefreshExpiredTournaments,
   adminSeedSampleTournaments,
   adminUpdateTournament,
   adminUpdateTournamentStatus,
@@ -29,6 +31,7 @@ import {
 import {
   formatInr,
   formatScheduleDate,
+  isRegistrationDeadlinePassed,
   toLocalDateTimeInputValue,
   type GameVersion,
   type MapImageKey,
@@ -111,6 +114,7 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
   );
   const [creatingTournament, setCreatingTournament] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [refreshingDates, setRefreshingDates] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const loadRegistrations = async () => {
@@ -327,6 +331,27 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
     }
   };
 
+  const expiredOpenCount = tournaments.filter(
+    (t) => t.status === 'open' && isRegistrationDeadlinePassed(t.registrationClosesAt)
+  ).length;
+
+  const handleRefreshExpiredDates = async () => {
+    setRefreshingDates(true);
+    setFeedback(null);
+    try {
+      const updated = await adminRefreshExpiredTournaments(tournaments);
+      setFeedback(
+        updated > 0
+          ? `Rolled ${updated} expired open ${updated === 1 ? 'lobby' : 'lobbies'} forward to upcoming schedules.`
+          : 'All open lobbies already have upcoming schedules.'
+      );
+    } catch (err) {
+      setFeedback(formatUserError(err, 'Failed to roll forward expired tournament dates.'));
+    } finally {
+      setRefreshingDates(false);
+    }
+  };
+
   const handleStatusChange = async (tournamentId: string, nextStatus: TournamentStatus) => {
     try {
       await adminUpdateTournamentStatus(tournamentId, nextStatus);
@@ -388,19 +413,32 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {expiredOpenCount > 0 && (
+            <button
+              type="button"
+              onClick={handleRefreshExpiredDates}
+              disabled={refreshingDates}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F5B800]/15 hover:bg-[#F5B800]/25 border border-[#F5B800]/40 text-xs font-semibold text-[#F5B800] transition-colors whitespace-nowrap disabled:opacity-60"
+            >
+              <CalendarClock className="w-3.5 h-3.5" />
+              {refreshingDates
+                ? 'Updating Dates...'
+                : `Roll Forward Expired (${expiredOpenCount})`}
+            </button>
+          )}
           <button
             type="button"
             onClick={handleSeedSamples}
             disabled={seeding}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#191C23] hover:bg-[#232732] border border-[#2B303B] text-xs font-medium text-zinc-200 transition-colors whitespace-nowrap disabled:opacity-60"
           >
-            <Sparkles className="w-3.5 h-3.5 text-orange-400" />
+            <Sparkles className="w-3.5 h-3.5 text-[#F5B800]" />
             {seeding ? 'Loading...' : 'Load Sample Tournaments'}
           </button>
           <button
             type="button"
             onClick={() => setSection('create')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-xs font-semibold text-white transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#E11D1D] hover:bg-[#B91C1C] text-xs font-semibold text-white transition-colors whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             Create Tournament
@@ -774,17 +812,39 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
                 >
                   Load Sample Tournaments
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setSection('create')}
-                  className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-xs font-semibold text-white"
-                >
-                  Create Custom Match
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setSection('create')}
+                    className="px-4 py-2 rounded-lg bg-[#E11D1D] hover:bg-[#B91C1C] text-xs font-semibold text-white"
+                  >
+                    Create Custom Match
+                  </button>
               </div>
             </div>
           ) : (
-            <div className="bg-[#121418] border border-[#242832] rounded-xl overflow-hidden">
+            <div className="space-y-4">
+              {expiredOpenCount > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#181414] border border-[#E11D1D]/35">
+                  <div className="flex items-center gap-2.5 text-xs">
+                    <CalendarClock className="w-4 h-4 text-[#F5B800] shrink-0" />
+                    <span className="text-zinc-200">
+                      <strong className="text-white">{expiredOpenCount}</strong> open{' '}
+                      {expiredOpenCount === 1 ? 'lobby has a' : 'lobbies have'} past registration deadline
+                      and show <span className="text-zinc-400">Reg. Closed</span> on the homepage.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRefreshExpiredDates}
+                    disabled={refreshingDates}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#E11D1D] hover:bg-[#B91C1C] text-xs font-semibold text-white transition-colors disabled:opacity-60"
+                  >
+                    <CalendarClock className="w-3.5 h-3.5" />
+                    {refreshingDates ? 'Rolling Forward...' : 'Roll Forward to Upcoming'}
+                  </button>
+                </div>
+              )}
+              <div className="bg-[#121418] border border-[#242832] rounded-xl overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -882,6 +942,7 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
                     ))}
                   </tbody>
                 </table>
+              </div>
               </div>
             </div>
           )}

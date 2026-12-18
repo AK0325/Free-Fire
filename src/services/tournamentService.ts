@@ -727,6 +727,41 @@ export async function adminUpdateTournament(
   }
 }
 
+export async function adminRefreshExpiredTournaments(
+  tournaments: Tournament[]
+): Promise<number> {
+  const nowMs = Date.now();
+  const expired = tournaments.filter((t) => {
+    if (t.status !== 'open') return false;
+    const closeMs = new Date(t.registrationClosesAt).getTime();
+    const startMs = new Date(t.scheduledAt).getTime();
+    return (!Number.isNaN(closeMs) && closeMs <= nowMs) || (!Number.isNaN(startMs) && startMs <= nowMs);
+  });
+
+  if (expired.length === 0) return 0;
+
+  const offsetsHours = [6, 18, 28, 42, 54, 66];
+  const batch = writeBatch(db);
+  const now = serverTimestamp();
+
+  expired.forEach((t, idx) => {
+    const startHours = offsetsHours[idx % offsetsHours.length];
+    const closeHours = Math.max(2, startHours - 1);
+    batch.update(doc(db, 'tournaments', t.id), {
+      scheduledAt: toLocalDateTimeInputValue(new Date(nowMs + startHours * 3600 * 1000)),
+      registrationClosesAt: toLocalDateTimeInputValue(new Date(nowMs + closeHours * 3600 * 1000)),
+      updatedAt: now,
+    });
+  });
+
+  try {
+    await batch.commit();
+    return expired.length;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'tournaments');
+  }
+}
+
 export async function adminDeleteTournament(tournamentId: string): Promise<void> {
   const path = `tournaments/${tournamentId}`;
   try {

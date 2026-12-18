@@ -84,13 +84,12 @@
   );
 }
 
-/* Editorial warm-ivory paper texture for high-contrast light schedule section */
-.bg-ivory-grid {
-  background-color: #f4f2ec;
+/* Subtle dark architectural grid for tournament sections */
+.bg-arena-grid {
   background-image:
-    linear-gradient(to right, rgba(16, 17, 22, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(16, 17, 22, 0.045) 1px, transparent 1px);
-  background-size: 64px 64px;
+    linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+  background-size: 56px 56px;
 }
 
 @keyframes status-pulse {

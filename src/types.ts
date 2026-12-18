@@ -321,6 +321,21 @@ export function formatTimeRemainingShort(iso: string, nowMs: number = Date.now()
   return `${Math.max(1, mins)}m`;
 }
 
+export function formatLiveCountdown(iso: string, nowMs: number = Date.now()): string | null {
+  const targetMs = new Date(iso).getTime();
+  if (Number.isNaN(targetMs)) return null;
+  const diff = targetMs - nowMs;
+  if (diff <= 0) return null;
+  const totalSec = Math.floor(diff / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  if (days > 0) return `${days}d ${pad(hours)}h ${pad(mins)}m`;
+  return `${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`;
+}
+
 export function formatScheduleDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
