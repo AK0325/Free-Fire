@@ -114,7 +114,7 @@ export function OrganizerLoginModal({
             type="button"
             disabled={authBusy}
             onClick={() => void onSignInOrganizer()}
-            className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded bg-[#FF461F] hover:bg-[#E53A16] text-sm font-semibold text-white transition-colors disabled:opacity-60"
+            className="clip-angled-sm w-full inline-flex items-center justify-center gap-2 py-2.5 bg-[#E11D1D] hover:bg-[#C81818] text-xs font-bold uppercase tracking-wider text-white transition-colors disabled:opacity-60"
           >
             <LogIn className="w-4 h-4" />
             {authBusy ? 'Signing In...' : 'Sign In with Google as Organizer'}

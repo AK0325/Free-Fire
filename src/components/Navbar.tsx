@@ -35,37 +35,39 @@ export function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 h-14 sm:h-16 bg-[#09090B]/95 backdrop-blur-md border-b border-[#23252C]">
+      <header className="sticky top-0 z-40 h-15 sm:h-16 bg-[#08080A]/96 backdrop-blur-md border-b border-[#202128]">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-8 flex items-center justify-between gap-4">
-          {/* Brand Monogram + Wordmark */}
+          {/* Official Crown Crest + Brand Wordmark */}
           <button
             type="button"
             onClick={() => onSelectTab('tournaments')}
-            className="group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF461F] rounded"
+            className="group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D1D] rounded"
           >
             <span
               aria-hidden="true"
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded bg-[#FF461F] flex items-center justify-center shrink-0"
+              className="w-8 h-8 rounded-sm bg-[#14151A] border border-[#2C2D36] flex items-center justify-center shrink-0"
             >
-              <svg viewBox="0 0 24 24" className="w-4 h-4 text-white" fill="none">
+              <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none">
                 <path
-                  d="M12 3L4 19h3.4l1.7-3.6h5.8L16.6 19H20L12 3zm0 5.4l1.9 4.2h-3.8L12 8.4z"
-                  fill="currentColor"
+                  d="M6 12l5 5 5-9 5 9 5-5-2.5 11H8.5L6 12z"
+                  fill="#F5B800"
                 />
+                <rect x="8.5" y="24.5" width="15" height="2.8" fill="#E11D1D" />
               </svg>
             </span>
-            <span className="flex items-baseline gap-1.5">
-              <span className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
-                INFERNO ARENA
+            <span className="flex flex-col text-left leading-none">
+              <span className="font-display text-2xl sm:text-[26px] font-bold tracking-wide uppercase text-white leading-[0.88]">
+                INFERNO <span className="text-[#E11D1D]">ARENA</span>
               </span>
-              <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500 border-l border-[#272A33] pl-2">
-                Esports
+              <span className="hidden sm:block font-mono text-[9px] uppercase tracking-[0.26em] text-zinc-400 mt-0.5">
+                PLAY <span className="text-[#E11D1D]">◆</span> FIGHT{' '}
+                <span className="text-[#E11D1D]">◆</span> WIN
               </span>
             </span>
           </button>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-7 h-full" aria-label="Primary navigation">
+          <nav className="hidden md:flex items-center gap-8 h-full" aria-label="Primary navigation">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
@@ -73,16 +75,16 @@ export function Navbar({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectTab(item.id)}
-                  className={`relative h-full inline-flex items-center text-[13px] font-medium tracking-wide transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF461F] ${
-                    isActive ? 'text-white' : 'text-zinc-400 hover:text-zinc-100'
+                  className={`relative h-full inline-flex items-center font-display text-lg uppercase tracking-wider font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D1D] ${
+                    isActive ? 'text-white' : 'text-zinc-400 hover:text-white'
                   }`}
                 >
                   {item.label}
                   {isActive && (
                     <motion.span
                       layoutId="navbar-active-rule"
-                      transition={{ type: 'spring', stiffness: 500, damping: 38 }}
-                      className="absolute inset-x-0 bottom-0 h-[2px] bg-[#FF461F]"
+                      transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+                      className="absolute inset-x-0 bottom-0 h-[3px] bg-[#E11D1D]"
                     />
                   )}
                 </button>
@@ -98,7 +100,7 @@ export function Navbar({
                 onClick={onSignOut}
                 disabled={authBusy}
                 title={`Signed in as ${user.email ?? user.displayName ?? 'Player'}`}
-                className="inline-flex items-center gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded bg-[#14161B] hover:bg-[#1C1F26] border border-[#272A33] text-xs font-medium text-zinc-200 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF461F] disabled:opacity-60"
+                className="inline-flex items-center gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 bg-[#14151B] hover:bg-[#1E2028] border border-[#2B2D36] text-xs font-semibold text-zinc-100 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D1D] disabled:opacity-60"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                 <span className="max-w-[96px] sm:max-w-[130px] truncate">
@@ -112,7 +114,7 @@ export function Navbar({
                 whileTap={{ scale: 0.98 }}
                 onClick={onSignIn}
                 disabled={authBusy}
-                className="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded bg-[#FF461F] hover:bg-[#E53A16] text-xs sm:text-[13px] font-semibold text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF461F] disabled:opacity-60"
+                className="clip-angled-sm px-5 py-2 bg-[#E11D1D] hover:bg-[#C81818] text-xs sm:text-[13px] font-bold uppercase tracking-wider text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B800] disabled:opacity-60"
               >
                 {authBusy ? 'Signing in...' : 'Sign In'}
               </motion.button>
@@ -124,7 +126,7 @@ export function Navbar({
       {/* Native-Style Mobile Bottom Tab Bar (< md) */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#09090B]/95 backdrop-blur-md border-t border-[#23252C]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#08080A]/96 backdrop-blur-md border-t border-[#202128]"
       >
         <div
           className="grid h-14 max-w-lg mx-auto"
@@ -138,14 +140,14 @@ export function Navbar({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
+                className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
                   isActive ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
                 {isActive && (
-                  <span className="absolute top-0 inset-x-3 h-[2px] bg-[#FF461F]" />
+                  <span className="absolute top-0 inset-x-3 h-[2px] bg-[#E11D1D]" />
                 )}
-                <Icon className={`w-4 h-4 ${isActive ? 'text-[#FF461F]' : ''}`} />
+                <Icon className={`w-4 h-4 ${isActive ? 'text-[#F5B800]' : ''}`} />
                 <span>{item.shortLabel}</span>
               </button>
             );

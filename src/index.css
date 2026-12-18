@@ -1,29 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Barlow Condensed", sans-serif;
+  --font-display: "Teko", "Barlow Condensed", sans-serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-obsidian: #09090b;
-  --color-panel: #111215;
-  --color-panel-elevated: #17191e;
-  --color-hairline: #23252c;
-  --color-signal: #ff461f;
-  --color-signal-hover: #e53a16;
+  /* Brand Palette Derived Directly From Official Inferno Arena Banner */
+  --color-crimson: #e11d1d;
+  --color-crimson-dark: #b91c1c;
+  --color-crown: #f5b800;
+  --color-jet: #08080a;
+  --color-charcoal: #111216;
+  --color-ivory: #f4f2ec;
+  --color-paper: #ffffff;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #09090b;
+    background-color: #08080a;
     color: #f4f4f6;
     scroll-behavior: smooth;
-    color-scheme: dark;
   }
 
   body {
-    background-color: #09090b;
+    background-color: #08080a;
     color: #f4f4f6;
     overflow-x: hidden;
   }
@@ -41,38 +42,57 @@
   }
 
   ::selection {
-    background-color: rgba(255, 70, 31, 0.28);
+    background-color: #e11d1d;
     color: #ffffff;
   }
 
   ::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
   }
 
   ::-webkit-scrollbar-track {
-    background: #09090b;
+    background: #08080a;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #272932;
-    border-radius: 3px;
+    background: #272830;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #3e4250;
+    background: #e11d1d;
   }
 }
 
-/* Subtle architectural dot/grid texture for esports broadcast panels */
-.bg-broadcast-grid {
+/* Signature AAA Esports Angled / Chamfered Cut (Garena FFWS / Riot VCT style) */
+.clip-angled {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+
+.clip-angled-sm {
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+
+/* Subtle diagonal championship stripe accent */
+.bg-championship-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(225, 29, 29, 0.08) 0px,
+    rgba(225, 29, 29, 0.08) 2px,
+    transparent 2px,
+    transparent 12px
+  );
+}
+
+/* Editorial warm-ivory paper texture for high-contrast light schedule section */
+.bg-ivory-grid {
+  background-color: #f4f2ec;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    linear-gradient(to right, rgba(16, 17, 22, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 17, 22, 0.045) 1px, transparent 1px);
   background-size: 64px 64px;
 }
 
-/* Restrained status pulse for genuinely live/open indicators */
 @keyframes status-pulse {
   0%,
   100% {
@@ -84,7 +104,7 @@
 }
 
 .animate-status-pulse {
-  animation: status-pulse 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  animation: status-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

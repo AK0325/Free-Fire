@@ -540,7 +540,7 @@ export function RegistrationModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2.5 rounded bg-[#FF461F] hover:bg-[#E53A16] text-sm font-semibold text-white transition-colors"
+            className="clip-angled-sm w-full py-2.5 bg-[#E11D1D] hover:bg-[#C81818] text-xs font-bold uppercase tracking-wider text-white transition-colors"
           >
             Done
           </button>
@@ -975,7 +975,7 @@ export function RegistrationModal({
                           <div className="flex flex-wrap items-center gap-2">
                             <a
                               href={upiPayUri}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#FF461F] hover:bg-[#E53A16] text-xs font-semibold text-white transition-colors"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#E11D1D] hover:bg-[#C81818] text-xs font-semibold text-white transition-colors"
                             >
                               Pay via UPI App
                               <ExternalLink className="w-3 h-3 opacity-85" />
@@ -1099,7 +1099,7 @@ export function RegistrationModal({
             <button
               type="submit"
               disabled={submitting}
-              className="px-6 py-2.5 rounded bg-[#FF461F] hover:bg-[#E53A16] text-sm font-semibold text-white transition-colors whitespace-nowrap disabled:opacity-60"
+              className="clip-angled-sm px-6 py-2.5 bg-[#E11D1D] hover:bg-[#C81818] text-xs font-bold uppercase tracking-wider text-white transition-colors whitespace-nowrap disabled:opacity-60"
             >
               {submitting
                 ? 'Submitting...'

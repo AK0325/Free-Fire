@@ -219,14 +219,19 @@ export const MAP_IMAGES: Record<MapImageKey, string> = {
   arena: '/src/assets/images/hero_freefire_arena_1797329791058.jpg',
 };
 
+export const OFFICIAL_BANNER = '/src/assets/images/inferno_arena_official_banner.jpg';
+
 export const HERO_IMAGE = '/src/assets/images/banner_ff_characters_1797331654346.jpg';
 
 export const SHOWCASE_BANNERS = {
+  officialBanner: '/src/assets/images/inferno_arena_official_banner.jpg',
   arenaStage: '/src/assets/images/hero_freefire_arena_1797329791058.jpg',
   squadHero: '/src/assets/images/banner_ff_characters_1797331654346.jpg',
   gunsArsenal: '/src/assets/images/banner_ff_guns_arsenal_1797331655422.jpg',
   charRusher: '/src/assets/images/card_char_rusher_1797331656513.jpg',
   charSniper: '/src/assets/images/card_char_sniper_1797331656806.jpg',
+  charIgl: '/src/assets/images/card_char_igl_captain.jpg',
+  charSupport: '/src/assets/images/card_char_support.jpg',
 } as const;
 
 export const COMMUNITY_CONTACT = {

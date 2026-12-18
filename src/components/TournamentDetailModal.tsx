@@ -546,7 +546,7 @@ export function TournamentDetailModal({
               <button
                 type="button"
                 onClick={onRegisterClick}
-                className="px-5 py-2 rounded bg-[#FF461F] hover:bg-[#E53A16] text-sm font-semibold text-white transition-colors whitespace-nowrap"
+                className="clip-angled-sm px-5 py-2 bg-[#E11D1D] hover:bg-[#C81818] text-xs font-bold uppercase tracking-wider text-white transition-colors whitespace-nowrap"
               >
                 Register {tournament.mode === 'Solo' ? 'Player' : 'Squad'}
               </button>

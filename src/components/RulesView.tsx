@@ -60,10 +60,10 @@ export function RulesView({ onBrowseTournaments }: RulesViewProps) {
         </div>
         <div className="relative z-10 p-6 sm:p-10 flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#FF461F] mb-2">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#F5B800] mb-2">
               Tournament Regulations
             </p>
-            <h1 className="font-display text-4xl sm:text-5xl font-bold uppercase tracking-tight text-white">
+            <h1 className="font-display text-5xl sm:text-6xl font-bold uppercase tracking-tight text-white leading-[0.9]">
               Official Rules & Scoring Matrix
             </h1>
             <p className="text-sm sm:text-base text-zinc-400 mt-2 leading-relaxed">
@@ -75,7 +75,7 @@ export function RulesView({ onBrowseTournaments }: RulesViewProps) {
             type="button"
             whileTap={{ scale: 0.98 }}
             onClick={onBrowseTournaments}
-            className="px-5 py-2.5 rounded bg-[#FF461F] hover:bg-[#E53A16] text-sm font-semibold text-white transition-colors whitespace-nowrap"
+            className="clip-angled-sm px-5 py-2.5 bg-[#E11D1D] hover:bg-[#C81818] text-xs font-bold uppercase tracking-wider text-white transition-colors whitespace-nowrap"
           >
             View Open Tournaments
           </motion.button>
