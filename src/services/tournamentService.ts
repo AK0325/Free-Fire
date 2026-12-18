@@ -373,9 +373,25 @@ export async function submitRegistration(input: SubmitRegistrationInput): Promis
   const regRef = doc(db, 'registrations', regId);
   const rosterRef = doc(db, 'tournaments', tournament.id, 'roster', regId);
 
+  // Check duplicate registration via user-scoped list query (never getDoc on a
+  // non-existent registration doc, because Firestore's allow get rule reads existing().userId).
+  try {
+    const existingMine = await getDocs(
+      query(collection(db, 'registrations'), where('userId', '==', userId), limit(50))
+    );
+    if (existingMine.docs.some((d) => d.id === regId)) {
+      throw new Error('You have already registered for this tournament. Check My Entries.');
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('already registered')) {
+      throw error;
+    }
+    // Non-fatal pre-check error; server rules still enforce uniqueness atomically
+  }
+
   try {
     return await runTransaction(db, async (tx) => {
-      const [tSnap, existingReg] = await Promise.all([tx.get(tournamentRef), tx.get(regRef)]);
+      const tSnap = await tx.get(tournamentRef);
 
       if (!tSnap.exists()) {
         throw new Error('This tournament no longer exists.');
@@ -394,9 +410,6 @@ export async function submitRegistration(input: SubmitRegistrationInput): Promis
       const closesAtMs = new Date(latestTournament.registrationClosesAt).getTime();
       if (!Number.isNaN(closesAtMs) && Date.now() > closesAtMs) {
         throw new Error('Registration deadline for this tournament has passed.');
-      }
-      if (existingReg.exists()) {
-        throw new Error('You have already registered for this tournament. Check My Entries.');
       }
 
       const nextSlot = latestTournament.registeredSlots + 1;

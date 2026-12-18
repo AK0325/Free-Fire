@@ -497,6 +497,7 @@ service cloud.firestore {
       allow get: if isSignedIn() &&
         isValidId(registrationId) && (
           isAdmin() ||
+          (resource == null && registrationId.matches('^.+_' + request.auth.uid + '$')) ||
           existing().userId == request.auth.uid
         );
 
