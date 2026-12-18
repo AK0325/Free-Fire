@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { LogOut, Menu, X } from 'lucide-react';
+import { Flame, LogOut, Menu, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { type User } from 'firebase/auth';
 
 export type ActiveTab = 'tournaments' | 'brackets' | 'entries' | 'rules' | 'organizer';
@@ -39,18 +40,23 @@ export function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 h-16 bg-[#0B0C0E]/92 backdrop-blur-md border-b border-[#22252E]">
-      <div className="max-w-7xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-8">
-        {/* Zone 1: Single text element Brand Wordmark */}
+    <header className="sticky top-0 z-40 h-16 bg-[#0B0C0E]/88 backdrop-blur-xl border-b border-[#22252E]/90 shadow-[0_6px_30px_rgba(0,0,0,0.45)]">
+      <div className="max-w-7xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-6">
+        {/* Zone 1: Brand Emblem + Wordmark */}
         <button
           type="button"
           onClick={() => handleNavClick('tournaments')}
-          className="font-display text-2xl font-bold tracking-tight text-white hover:text-orange-400 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded"
+          className="group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded"
         >
-          INFERNO ARENA TOURNAMENTS
+          <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-[0_0_18px_rgba(249,115,22,0.45)] group-hover:scale-105 transition-transform">
+            <Flame className="w-4 h-4 text-white fill-white/25" />
+          </span>
+          <span className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white group-hover:text-orange-300 transition-colors">
+            INFERNO ARENA <span className="text-orange-400">TOURNAMENTS</span>
+          </span>
         </button>
 
-        {/* Zone 2: Concise single-line navigation links */}
+        {/* Zone 2: Animated Spring-Indicator Navigation */}
         <nav className="hidden md:flex items-center gap-7" aria-label="Primary navigation">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
@@ -65,35 +71,44 @@ export function Navbar({
               >
                 {item.label}
                 {isActive && (
-                  <span className="absolute inset-x-0 -bottom-[17px] h-0.5 bg-orange-500" />
+                  <motion.span
+                    layoutId="navbar-active-indicator"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-x-0 -bottom-[17px] h-[2px] bg-gradient-to-r from-orange-500 via-amber-400 to-orange-500 shadow-[0_0_12px_rgba(249,115,22,0.9)]"
+                  />
                 )}
               </button>
             );
           })}
         </nav>
 
-        {/* Zone 3: Single primary action */}
+        {/* Zone 3: Auth Action */}
         <div className="flex items-center gap-3 shrink-0">
           {user ? (
-            <button
+            <motion.button
               type="button"
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.98 }}
               onClick={onSignOut}
               disabled={authBusy}
               title={`Signed in as ${user.email ?? user.displayName ?? 'Player'}`}
-              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#181B21] hover:bg-[#22262F] border border-[#2B303B] text-xs font-medium text-zinc-200 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:opacity-60"
+              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#181B21] hover:bg-[#22262F] border border-[#2B303B] hover:border-orange-500/40 text-xs font-medium text-zinc-200 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:opacity-60"
             >
+              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
               <span className="max-w-[130px] truncate">{user.displayName || 'Account'}</span>
               <LogOut className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-            </button>
+            </motion.button>
           ) : (
-            <button
+            <motion.button
               type="button"
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.97 }}
               onClick={onSignIn}
               disabled={authBusy}
-              className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-xs sm:text-sm font-semibold text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:opacity-60"
+              className="btn-inferno px-4 py-2 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-xs sm:text-sm font-semibold text-white shadow-[0_0_20px_rgba(249,115,22,0.35)] transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:opacity-60"
             >
               {authBusy ? 'Signing in...' : 'Sign In'}
-            </button>
+            </motion.button>
           )}
 
           <button
@@ -107,38 +122,46 @@ export function Navbar({
         </div>
       </div>
 
-      {/* Mobile navigation drawer */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-[#111317] border-b border-[#22252E] px-5 py-4 space-y-1">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleNavClick(item.id)}
-              className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                activeTab === item.id
-                  ? 'bg-[#1B1F27] text-white'
-                  : 'text-zinc-400 hover:text-white hover:bg-[#171A20]'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-          {user && (
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onSignOut();
-              }}
-              className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-400 hover:text-white hover:bg-[#171A20] border-t border-[#22252E] mt-2 pt-3"
-            >
-              <span className="truncate">{user.displayName || user.email}</span>
-              <span className="text-xs text-orange-400 shrink-0 ml-2">Sign Out</span>
-            </button>
-          )}
-        </div>
-      )}
+      {/* Animated Mobile Navigation Drawer */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="md:hidden bg-[#111317]/98 backdrop-blur-xl border-b border-[#22252E] px-5 py-4 space-y-1 shadow-2xl"
+          >
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNavClick(item.id)}
+                className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  activeTab === item.id
+                    ? 'bg-orange-500/15 border border-orange-500/30 text-white'
+                    : 'text-zinc-400 hover:text-white hover:bg-[#171A20]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onSignOut();
+                }}
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-400 hover:text-white hover:bg-[#171A20] border-t border-[#22252E] mt-2 pt-3"
+              >
+                <span className="truncate">{user.displayName || user.email}</span>
+                <span className="text-xs text-orange-400 shrink-0 ml-2">Sign Out</span>
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

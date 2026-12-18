@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Check,
   Copy,
@@ -252,9 +253,12 @@ export function MyEntriesView({
                         : 'Cancelled';
 
                 return (
-                  <article
+                  <motion.article
                     key={reg.id}
-                    className="bg-[#121418] border border-[#242832] rounded-xl p-6 space-y-5"
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                    className="hud-corners bg-[#121418] border border-[#242832] hover:border-orange-500/35 rounded-xl p-6 space-y-5 transition-colors"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div>
@@ -483,7 +487,7 @@ export function MyEntriesView({
                         )}
                       </div>
                     )}
-                  </article>
+                  </motion.article>
                 );
               })}
             </div>

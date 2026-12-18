@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Check,
   Copy,
@@ -115,13 +116,24 @@ export function TournamentDetailModal({
             : 'Cancelled';
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-sm"
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="tournament-modal-title"
     >
-      <div className="relative w-full max-w-3xl max-h-[90vh] bg-[#121418] border border-[#262A33] rounded-xl overflow-hidden flex flex-col">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 18 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+        className="relative w-full max-w-3xl max-h-[90vh] bg-[#121418] border border-orange-500/25 shadow-[0_24px_80px_rgba(0,0,0,0.75)] rounded-xl overflow-hidden flex flex-col"
+      >
         {/* Header banner */}
         <div className="relative h-44 sm:h-52 shrink-0 overflow-hidden bg-[#0E1014]">
           <MediaImage
@@ -173,39 +185,34 @@ export function TournamentDetailModal({
         {/* Sub-navigation segmented bar */}
         <div className="px-6 pt-4 pb-3 border-b border-[#22252E] flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-1 p-1 bg-[#1A1D24] rounded-lg">
-            <button
-              type="button"
-              onClick={() => setSubTab('overview')}
-              className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                subTab === 'overview'
-                  ? 'bg-[#282D37] text-white'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              Briefing & Rules
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('roster')}
-              className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                subTab === 'roster'
-                  ? 'bg-[#282D37] text-white'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              Registered Roster ({roster.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('room')}
-              className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                subTab === 'room'
-                  ? 'bg-[#282D37] text-white'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              Room ID & Pass
-            </button>
+            {(
+              [
+                { id: 'overview', label: 'Briefing & Rules' },
+                { id: 'roster', label: `Registered Roster (${roster.length})` },
+                { id: 'room', label: 'Room ID & Pass' },
+              ] as const
+            ).map((tab) => {
+              const active = subTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSubTab(tab.id)}
+                  className={`relative px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                    active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="detail-modal-subtab"
+                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                      className="absolute inset-0 rounded-md bg-[#282D37] border border-orange-500/35"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -511,7 +518,7 @@ export function TournamentDetailModal({
               <button
                 type="button"
                 onClick={onRegisterClick}
-                className="px-5 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-sm font-semibold text-white transition-colors whitespace-nowrap"
+                className="btn-inferno px-5 py-2 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-sm font-semibold text-white shadow-[0_0_20px_rgba(249,115,22,0.3)] transition-all whitespace-nowrap"
               >
                 Register {tournament.mode === 'Solo' ? 'Player' : 'Squad'}
               </button>
@@ -520,7 +527,7 @@ export function TournamentDetailModal({
             )}
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

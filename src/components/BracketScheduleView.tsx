@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   CalendarClock,
   Check,
@@ -30,6 +31,7 @@ import {
   type Tournament,
   type TournamentMatch,
 } from '../types';
+import { LiveBeacon } from './InfernoEffects';
 
 interface BracketScheduleViewProps {
   tournaments: Tournament[];
@@ -346,28 +348,33 @@ export function BracketScheduleView({
       {/* Sub-view Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="inline-flex items-center gap-1 p-1 bg-[#14171D] border border-[#242832] rounded-lg">
-          <button
-            type="button"
-            onClick={() => setSubView('bracket')}
-            className={`px-4 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
-              subView === 'bracket'
-                ? 'bg-[#252A36] text-white'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            Brackets & Match Timings ({matches.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubView('opponents')}
-            className={`px-4 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
-              subView === 'opponents'
-                ? 'bg-[#252A36] text-white'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            Opponents & Lobby Roster ({roster.length})
-          </button>
+          {(
+            [
+              { id: 'bracket', label: `Brackets & Match Timings (${matches.length})` },
+              { id: 'opponents', label: `Opponents & Lobby Roster (${roster.length})` },
+            ] as const
+          ).map((tab) => {
+            const active = subView === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSubView(tab.id)}
+                className={`relative px-4 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                  active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="bracket-subview-pill"
+                    transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                    className="absolute inset-0 rounded-md bg-gradient-to-r from-orange-500/25 to-amber-500/20 border border-orange-500/45"
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {isAdmin && selectedTournament && (
@@ -477,10 +484,16 @@ export function BracketScheduleView({
                                 match.winnerName.toLowerCase() === match.teamBName.toLowerCase();
 
                               return (
-                                <div
+                                <motion.div
                                   key={match.id}
-                                  className={`rounded-xl border bg-[#121418] p-4 space-y-3 transition-colors ${
-                                    mine ? 'border-orange-500/70' : 'border-[#242832]'
+                                  initial={{ opacity: 0, y: 12 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  whileHover={{ y: -2 }}
+                                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                                  className={`rounded-xl border bg-[#121418] p-4 space-y-3 transition-all ${
+                                    mine
+                                      ? 'border-orange-500/75 shadow-[0_0_24px_rgba(249,115,22,0.18)]'
+                                      : 'border-[#242832] hover:border-orange-500/40'
                                   }`}
                                 >
                                   {/* Match metadata header — clean unboxed text */}
@@ -490,7 +503,7 @@ export function BracketScheduleView({
                                       {match.mapName}
                                     </span>
                                     <span
-                                      className={`font-semibold ${
+                                      className={`inline-flex items-center gap-1.5 font-semibold ${
                                         match.status === 'live'
                                           ? 'text-orange-400'
                                           : match.status === 'completed'
@@ -500,6 +513,11 @@ export function BracketScheduleView({
                                               : 'text-zinc-400'
                                       }`}
                                     >
+                                      {(match.status === 'live' || match.status === 'check_in') && (
+                                        <LiveBeacon
+                                          color={match.status === 'live' ? 'orange' : 'amber'}
+                                        />
+                                      )}
                                       {mine ? 'Your Match · ' : ''}
                                       {match.status === 'check_in'
                                         ? 'Check-In'
@@ -643,7 +661,7 @@ export function BracketScheduleView({
                                       </div>
                                     )}
                                   </div>
-                                </div>
+                                </motion.div>
                               );
                             })}
                           </div>

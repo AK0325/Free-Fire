@@ -1,4 +1,5 @@
 import { LogIn, ShieldCheck, X } from 'lucide-react';
+import { motion } from 'motion/react';
 import { type User } from 'firebase/auth';
 
 interface OrganizerLoginModalProps {
@@ -21,13 +22,23 @@ export function OrganizerLoginModal({
   onOpenConsole,
 }: OrganizerLoginModalProps) {
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="organizer-login-title"
     >
-      <div className="w-full max-w-md bg-[#121418] border border-[#262A33] rounded-xl p-6 space-y-5">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.94, y: 16 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+        className="w-full max-w-md bg-[#121418] border border-orange-500/25 shadow-[0_24px_80px_rgba(0,0,0,0.75)] rounded-xl p-6 space-y-5"
+      >
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-orange-400 mb-1">Admin Portal Access</p>
@@ -103,13 +114,13 @@ export function OrganizerLoginModal({
             type="button"
             disabled={authBusy}
             onClick={() => void onSignInOrganizer()}
-            className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-sm font-semibold text-white transition-colors disabled:opacity-60"
+            className="btn-inferno w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-sm font-semibold text-white transition-all disabled:opacity-60"
           >
             <LogIn className="w-4 h-4" />
             {authBusy ? 'Signing In...' : 'Sign In with Google as Organizer'}
           </button>
         )}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

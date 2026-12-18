@@ -1,5 +1,7 @@
-import { ExternalLink, MessageCircle } from 'lucide-react';
-import { COMMUNITY_CONTACT } from '../types';
+import { ExternalLink, MessageCircle, Trophy } from 'lucide-react';
+import { motion } from 'motion/react';
+import { COMMUNITY_CONTACT, SHOWCASE_BANNERS } from '../types';
+import { MediaImage } from './MediaImage';
 
 interface RulesViewProps {
   onBrowseTournaments: () => void;
@@ -44,45 +46,74 @@ const RULE_CHAPTERS = [
 
 export function RulesView({ onBrowseTournaments }: RulesViewProps) {
   return (
-    <section className="max-w-7xl mx-auto px-5 sm:px-8 py-12 space-y-12">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#22252E] pb-6">
-        <div className="max-w-2xl">
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-white">
-            Official Rules & Scoring Matrix
-          </h1>
-          <p className="text-sm sm:text-base text-zinc-400 mt-2 leading-relaxed">
-            Standardized competitive Free Fire regulations governing slot confirmation, fair play,
-            custom room check-in, and prize settlement.
-          </p>
+    <section className="max-w-7xl mx-auto px-5 sm:px-8 py-12 space-y-10">
+      {/* Visual Arsenal Header Banner */}
+      <div className="hud-corners relative rounded-2xl border border-[#242832] overflow-hidden bg-[#121418]">
+        <div className="absolute inset-0">
+          <MediaImage
+            src={SHOWCASE_BANNERS.gunsArsenal}
+            alt="Competitive Free Fire loadout banner"
+            fallbackLabel="Official Rules"
+            className="w-full h-full object-cover object-center opacity-50"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0B0C0E] via-[#0B0C0E]/88 to-[#0B0C0E]/55" />
         </div>
-        <button
-          type="button"
-          onClick={onBrowseTournaments}
-          className="px-5 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-sm font-semibold text-white transition-colors whitespace-nowrap"
-        >
-          View Open Tournaments
-        </button>
+        <div className="relative z-10 p-6 sm:p-10 flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-white">
+              Official Rules & <span className="text-inferno-gradient">Scoring Matrix</span>
+            </h1>
+            <p className="text-sm sm:text-base text-zinc-300 mt-2 leading-relaxed">
+              Standardized competitive Free Fire regulations governing slot confirmation, fair play,
+              custom room check-in, and prize settlement.
+            </p>
+          </div>
+          <motion.button
+            type="button"
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={onBrowseTournaments}
+            className="btn-inferno px-5 py-2.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-sm font-semibold text-white shadow-[0_0_24px_rgba(249,115,22,0.32)] transition-all whitespace-nowrap"
+          >
+            View Open Tournaments
+          </motion.button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Left 7 cols: Editorial rulebook chapters */}
         <div className="lg:col-span-7 divide-y divide-[#20242D]">
-          {RULE_CHAPTERS.map((chapter) => (
-            <article key={chapter.index} className="py-6 first:pt-0">
+          {RULE_CHAPTERS.map((chapter, idx) => (
+            <motion.article
+              key={chapter.index}
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.35, delay: idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
+              className="py-6 first:pt-0"
+            >
               <h2 className="font-display text-2xl font-bold text-white mb-2">
                 <span className="text-orange-400 mr-2 font-mono text-lg">{chapter.index}</span>
                 {chapter.title}
               </h2>
               <p className="text-sm text-zinc-300 leading-relaxed">{chapter.body}</p>
-            </article>
+            </motion.article>
           ))}
         </div>
 
         {/* Right 5 cols: FFWS-style Battle Royale Points Table */}
-        <aside className="lg:col-span-5 bg-[#121418] border border-[#242832] rounded-xl p-6">
-          <h2 className="font-display text-2xl font-bold text-white mb-1">
-            Battle Royale Scoring Table
-          </h2>
+        <motion.aside
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+          className="hud-corners lg:col-span-5 bg-[#121418] border border-[#242832] rounded-xl p-6"
+        >
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <h2 className="font-display text-2xl font-bold text-white">
+              Battle Royale Scoring Table
+            </h2>
+            <Trophy className="w-5 h-5 text-amber-400 shrink-0" />
+          </div>
           <p className="text-xs text-zinc-400 mb-5">
             1 Point per Elimination · Tie-breaker: Total Booyahs, then Total Kills
           </p>
@@ -95,10 +126,21 @@ export function RulesView({ onBrowseTournaments }: RulesViewProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#1D2029]">
-              {PLACEMENT_POINTS.map((row) => (
-                <tr key={row.rank}>
-                  <td className="py-2.5 text-zinc-200">{row.rank}</td>
-                  <td className="py-2.5 text-right font-mono tabular-nums font-semibold text-orange-400">
+              {PLACEMENT_POINTS.map((row, idx) => (
+                <tr
+                  key={row.rank}
+                  className={idx === 0 ? 'bg-orange-500/10' : 'hover:bg-white/[0.02] transition-colors'}
+                >
+                  <td
+                    className={`py-2.5 ${idx === 0 ? 'pl-2.5 font-semibold text-amber-300' : 'text-zinc-200'}`}
+                  >
+                    {row.rank}
+                  </td>
+                  <td
+                    className={`py-2.5 text-right font-mono tabular-nums font-semibold ${
+                      idx === 0 ? 'pr-2.5 text-amber-300' : 'text-orange-400'
+                    }`}
+                  >
                     +{row.points}
                   </td>
                 </tr>
@@ -137,7 +179,7 @@ export function RulesView({ onBrowseTournaments }: RulesViewProps) {
               </div>
             </div>
           </div>
-        </aside>
+        </motion.aside>
       </div>
     </section>
   );
