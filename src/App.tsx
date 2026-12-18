@@ -10,6 +10,7 @@ import {
   Clock,
   Copy,
   Crown,
+  Download,
   LayoutGrid,
   List,
   MessageCircle,
@@ -1737,16 +1738,26 @@ function AppContent() {
                 ))}
               </div>
 
-              <a
-                href={COMMUNITY_CONTACT.whatsappGroupUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="clip-angled-sm inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-bold uppercase tracking-wider text-white transition-colors whitespace-nowrap shrink-0"
-              >
-                <MessageCircle className="w-4 h-4" />
-                Join WhatsApp Group
-                <ArrowUpRight className="w-3.5 h-3.5 opacity-80" />
-              </a>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+                <a
+                  href="/downloads/Inferno-Arena.apk"
+                  download="Inferno-Arena.apk"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#161820] hover:bg-[#1E212C] border border-[#F5B800]/55 text-xs font-bold uppercase tracking-wider text-[#F5B800] transition-colors whitespace-nowrap"
+                >
+                  <Download className="w-4 h-4" />
+                  Android App (.apk)
+                </a>
+                <a
+                  href={COMMUNITY_CONTACT.whatsappGroupUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="clip-angled-sm inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-bold uppercase tracking-wider text-white transition-colors whitespace-nowrap"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  Join WhatsApp Group
+                  <ArrowUpRight className="w-3.5 h-3.5 opacity-80" />
+                </a>
+              </div>
             </div>
           </div>
 

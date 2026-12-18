@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.infernoarena.ff",
+        "sha256_cert_fingerprints": ["FD:BE:09:1E:52:10:ED:43:F9:9B:3B:34:B0:9F:D6:43:D9:F5:CA:C4:23:07:11:9E:11:43:61:26:23:DF:07:5D"]
+      }
+    }]

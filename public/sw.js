@@ -36,8 +36,15 @@ self.addEventListener('fetch', (event) => {
   // Never intercept cross-origin requests (Firebase Auth, Firestore, Google Fonts, UPI, etc.)
   if (url.origin !== self.location.origin) return;
 
-  // Never intercept Firebase Auth handlers or backend API routes
-  if (url.pathname.startsWith('/__/auth') || url.pathname.startsWith('/api/')) return;
+  // Never intercept Firebase Auth handlers, backend API routes, assetlinks, or APK downloads
+  if (
+    url.pathname.startsWith('/__/auth') ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/.well-known/') ||
+    url.pathname.startsWith('/downloads/')
+  ) {
+    return;
+  }
 
   // Network-first for HTML navigations so fresh deploys appear immediately
   if (request.mode === 'navigate') {
