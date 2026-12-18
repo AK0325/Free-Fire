@@ -63,6 +63,7 @@ import { OrganizerConsole } from './components/OrganizerConsole';
 import { RulesView } from './components/RulesView';
 import { BracketScheduleView } from './components/BracketScheduleView';
 import { OrganizerLoginModal } from './components/OrganizerLoginModal';
+import { InstallAppPrompt } from './components/InstallAppPrompt';
 import { CountUpNumber, ScrollProgressRule, StatusDot } from './components/InfernoEffects';
 
 type ModeFilter = 'All' | TournamentMode;
@@ -77,7 +78,15 @@ function AppContent() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('tournaments');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
+    if (typeof window !== 'undefined') {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (tab === 'entries' || tab === 'brackets' || tab === 'rules' || tab === 'tournaments') {
+        return tab;
+      }
+    }
+    return 'tournaments';
+  });
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [loadingTournaments, setLoadingTournaments] = useState(true);
   const [tournamentsError, setTournamentsError] = useState<string | null>(null);
@@ -1841,6 +1850,8 @@ function AppContent() {
           }}
         />
       )}
+      {/* PWA Install App Prompt (Android Chrome & iOS Safari) */}
+      <InstallAppPrompt />
     </div>
   );
 }

@@ -13,6 +13,15 @@
     ],
     "headers": [
       {
+        "source": "/@(sw.js|manifest.webmanifest)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
+      },
+      {
         "source": "**/*.@(js|css|jpg|jpeg|png|svg|webp|woff2)",
         "headers": [
           {

@@ -1,0 +1,50 @@
+{
+  "id": "/",
+  "name": "Inferno Arena — Free Fire Tournaments",
+  "short_name": "Inferno Arena",
+  "description": "Play ◆ Fight ◆ Win — Verified Free Fire & Free Fire MAX Squad, Duo, Solo & Clash Squad tournaments with UPI QR registration and protected Room ID delivery.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#08080A",
+  "theme_color": "#08080A",
+  "categories": ["games", "sports", "entertainment"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Upcoming Tournaments",
+      "short_name": "Tournaments",
+      "description": "Browse live Free Fire & Free Fire MAX lobbies",
+      "url": "/?tab=tournaments",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "My Entries & Room ID",
+      "short_name": "My Entries",
+      "description": "Check your confirmed slot and custom Room ID",
+      "url": "/?tab=entries",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
