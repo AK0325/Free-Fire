@@ -107,6 +107,81 @@ export async function fetchTournamentRoster(tournamentId: string): Promise<Roste
   }
 }
 
+export interface ChampionRecord {
+  id: string;
+  tournamentId: string;
+  tournamentTitle: string;
+  mode: TournamentMode;
+  mapName: MapName;
+  roundName: string;
+  winnerName: string;
+  scoreLabel: string;
+  prizePool: number;
+  scheduledAt: string;
+  tournamentCompleted: boolean;
+}
+
+export async function fetchRecentChampions(
+  tournaments: Tournament[]
+): Promise<ChampionRecord[]> {
+  if (tournaments.length === 0) return [];
+
+  // Prioritize completed and live tournaments first, then newest scheduled
+  const prioritized = [...tournaments]
+    .sort((a, b) => {
+      const rank = (s: TournamentStatus) =>
+        s === 'completed' ? 0 : s === 'live' ? 1 : s === 'full' ? 2 : 3;
+      return rank(a.status) - rank(b.status) || b.scheduledAt.localeCompare(a.scheduledAt);
+    })
+    .slice(0, 8);
+
+  const results = await Promise.all(
+    prioritized.map(async (t) => {
+      try {
+        const q = query(
+          collection(db, 'tournaments', t.id, 'matches'),
+          where('tournamentId', '==', t.id),
+          limit(32)
+        );
+        const snap = await getDocs(q);
+        const matches: TournamentMatch[] = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<TournamentMatch, 'id'>),
+        }));
+
+        // Prefer Grand Final / highest round completed matches with a recorded winner
+        const decided = matches
+          .filter((m) => Boolean(m.winnerName?.trim()))
+          .sort((a, b) => b.roundIndex - a.roundIndex || b.matchNumber - a.matchNumber);
+
+        return decided.slice(0, 2).map((m): ChampionRecord => {
+          const scoreLabel =
+            m.format === 'bracket' && (m.teamAScore > 0 || m.teamBScore > 0)
+              ? `${m.teamAScore}–${m.teamBScore}`
+              : 'Booyah';
+          return {
+            id: `${t.id}_${m.id}`,
+            tournamentId: t.id,
+            tournamentTitle: t.title,
+            mode: t.mode,
+            mapName: m.mapName || t.mapName,
+            roundName: m.roundName,
+            winnerName: m.winnerName.trim(),
+            scoreLabel,
+            prizePool: t.prizePool,
+            scheduledAt: m.scheduledAt || t.scheduledAt,
+            tournamentCompleted: t.status === 'completed',
+          };
+        });
+      } catch {
+        return [] as ChampionRecord[];
+      }
+    })
+  );
+
+  return results.flat().slice(0, 6);
+}
+
 export function subscribeTournamentMatches(
   tournamentId: string,
   onData: (matches: TournamentMatch[]) => void,
