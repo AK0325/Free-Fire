@@ -16,6 +16,7 @@ import {
 import {
   formatInr,
   formatScheduleDate,
+  isTournamentRegistrationOpen,
   MAP_IMAGES,
   type Registration,
   type RoomCredentials,
@@ -104,9 +105,12 @@ export function TournamentDetailModal({
   };
 
   const slotsLeft = Math.max(0, tournament.maxSlots - tournament.registeredSlots);
+  const canRegisterNow = isTournamentRegistrationOpen(tournament);
   const statusLabel =
     tournament.status === 'open'
-      ? 'Registration Open'
+      ? canRegisterNow
+        ? 'Registration Open'
+        : 'Registration Closed'
       : tournament.status === 'full'
         ? 'Slots Full'
         : tournament.status === 'live'
@@ -405,9 +409,33 @@ export function TournamentDetailModal({
                 </div>
               ) : (
                 <div className="space-y-5">
-                  <div className="flex items-center gap-2 text-emerald-400 text-xs font-medium">
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>Verified Room Access Unlocked</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-emerald-400 text-xs font-medium">
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>Verified Room Access Unlocked</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopy(
+                          'roomBoth',
+                          `Room ID: ${roomCreds.roomId} | Password: ${roomCreds.roomPassword}`
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#1A1D24] hover:bg-[#242833] border border-[#2B303C] text-xs font-medium text-zinc-200 transition-colors"
+                    >
+                      {copiedField === 'roomBoth' ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                          Copied Both
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          Copy ID + Pass
+                        </>
+                      )}
+                    </button>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="p-4 rounded-lg bg-[#181B22] border border-[#262B35]">
@@ -514,7 +542,7 @@ export function TournamentDetailModal({
               >
                 Manage My Entry
               </button>
-            ) : tournament.status === 'open' && slotsLeft > 0 ? (
+            ) : canRegisterNow ? (
               <button
                 type="button"
                 onClick={onRegisterClick}

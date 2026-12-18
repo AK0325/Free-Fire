@@ -283,6 +283,39 @@ export function toLocalDateTimeInputValue(date: Date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+export function isRegistrationDeadlinePassed(
+  registrationClosesAt: string,
+  nowMs: number = Date.now()
+): boolean {
+  const closeMs = new Date(registrationClosesAt).getTime();
+  if (Number.isNaN(closeMs)) return false;
+  return nowMs > closeMs;
+}
+
+export function isTournamentRegistrationOpen(
+  tournament: Pick<Tournament, 'status' | 'registeredSlots' | 'maxSlots' | 'registrationClosesAt'>,
+  nowMs: number = Date.now()
+): boolean {
+  if (tournament.status !== 'open') return false;
+  if (tournament.registeredSlots >= tournament.maxSlots) return false;
+  if (isRegistrationDeadlinePassed(tournament.registrationClosesAt, nowMs)) return false;
+  return true;
+}
+
+export function formatTimeRemainingShort(iso: string, nowMs: number = Date.now()): string | null {
+  const targetMs = new Date(iso).getTime();
+  if (Number.isNaN(targetMs)) return null;
+  const diff = targetMs - nowMs;
+  if (diff <= 0) return null;
+  const totalMins = Math.floor(diff / 60000);
+  const days = Math.floor(totalMins / 1440);
+  const hours = Math.floor((totalMins % 1440) / 60);
+  const mins = totalMins % 60;
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${mins}m`;
+  return `${Math.max(1, mins)}m`;
+}
+
 export function formatScheduleDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;

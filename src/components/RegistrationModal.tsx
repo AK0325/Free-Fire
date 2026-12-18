@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { type User } from 'firebase/auth';
 import { formatUserError } from '../firebase';
+import { QrCodeSvg } from './QrCodeSvg';
 import {
   saveUserProfile,
   submitRegistration,
@@ -945,48 +946,76 @@ export function RegistrationModal({
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="px-4 py-3.5 rounded-lg bg-[#181B22] border border-[#262B35] flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs text-zinc-400">
-                      Pay{' '}
-                      <strong className="font-mono text-white">
-                        {formatInr(tournament.entryFee)}
-                      </strong>{' '}
-                      via UPI before submitting
-                    </p>
-                    <p className="font-mono text-sm font-medium text-orange-400 mt-0.5">
-                      {tournament.upiId || 'Contact organizer for UPI'}
-                    </p>
-                  </div>
-                  {tournament.upiId && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <a
-                        href={`upi://pay?pa=${encodeURIComponent(tournament.upiId)}&pn=${encodeURIComponent(tournament.organizerName || 'Inferno Arena')}&am=${encodeURIComponent(String(tournament.entryFee))}&cu=INR&tn=${encodeURIComponent(tournament.title.slice(0, 40))}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-xs font-semibold text-white transition-colors"
-                      >
-                        Pay via UPI App
-                        <ExternalLink className="w-3 h-3 opacity-85" />
-                      </a>
-                      <button
-                        type="button"
-                        onClick={handleCopyUpi}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#232732] hover:bg-[#2E3442] text-xs font-medium text-white transition-colors"
-                      >
-                        {copiedUpi ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-400" />
-                            Copied UPI
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            Copy UPI ID
-                          </>
+                {(() => {
+                  const upiPayUri = tournament.upiId
+                    ? `upi://pay?pa=${encodeURIComponent(tournament.upiId)}&pn=${encodeURIComponent(tournament.organizerName || 'Inferno Arena')}&am=${encodeURIComponent(String(tournament.entryFee))}&cu=INR&tn=${encodeURIComponent(tournament.title.slice(0, 40))}`
+                    : '';
+
+                  return (
+                    <div className="p-4 rounded-md bg-[#16181D] border border-[#262932] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-3 min-w-0">
+                        <div>
+                          <p className="text-xs text-zinc-400">
+                            Pay{' '}
+                            <strong className="font-mono text-white">
+                              {formatInr(tournament.entryFee)}
+                            </strong>{' '}
+                            via UPI before submitting
+                          </p>
+                          <p className="font-mono text-sm font-medium text-[#FF461F] mt-0.5 break-all">
+                            {tournament.upiId || 'Contact organizer for UPI'}
+                          </p>
+                          {upiPayUri && (
+                            <p className="text-[11px] text-zinc-500 mt-1">
+                              Scan QR from GPay / PhonePe / Paytm or tap Pay via UPI App.
+                            </p>
+                          )}
+                        </div>
+                        {upiPayUri && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <a
+                              href={upiPayUri}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#FF461F] hover:bg-[#E53A16] text-xs font-semibold text-white transition-colors"
+                            >
+                              Pay via UPI App
+                              <ExternalLink className="w-3 h-3 opacity-85" />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={handleCopyUpi}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22252E] hover:bg-[#2C303C] text-xs font-medium text-white transition-colors"
+                            >
+                              {copiedUpi ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                  Copied UPI
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3.5 h-3.5" />
+                                  Copy UPI ID
+                                </>
+                              )}
+                            </button>
+                          </div>
                         )}
-                      </button>
+                      </div>
+
+                      {upiPayUri && (
+                        <div className="flex flex-col items-center sm:items-end gap-1.5 shrink-0">
+                          <QrCodeSvg
+                            value={upiPayUri}
+                            size={116}
+                            label={`UPI QR code to pay ${formatInr(tournament.entryFee)} to ${tournament.upiId}`}
+                          />
+                          <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                            Scan · {formatInr(tournament.entryFee)}
+                          </span>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
+                  );
+                })()}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>

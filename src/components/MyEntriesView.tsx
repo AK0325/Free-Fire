@@ -20,6 +20,7 @@ import {
 import {
   formatInr,
   formatScheduleDate,
+  formatTimeRemainingShort,
   type DeviceType,
   type Registration,
   type RoomCredentials,
@@ -354,14 +355,27 @@ export function MyEntriesView({
                     {reg.status === 'confirmed' && (
                       <div className="pt-4 border-t border-[#1F232C]">
                         {!roomState ? (
-                          <button
-                            type="button"
-                            onClick={() => handleLoadRoom(reg.tournamentId)}
-                            className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
-                          >
-                            <KeyRound className="w-4 h-4" />
-                            Check Custom Room ID & Password
-                          </button>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleLoadRoom(reg.tournamentId)}
+                              className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
+                            >
+                              <KeyRound className="w-4 h-4" />
+                              Check Custom Room ID & Password
+                            </button>
+                            {tournament && (() => {
+                              const unlockMs = new Date(tournament.scheduledAt).getTime() - 10 * 60 * 1000;
+                              const left = Number.isNaN(unlockMs)
+                                ? null
+                                : formatTimeRemainingShort(new Date(unlockMs).toISOString());
+                              return (
+                                <span className="font-mono text-[11px] text-zinc-500">
+                                  {left ? `Unlocks in ${left}` : 'T-10m unlock window open'}
+                                </span>
+                              );
+                            })()}
+                          </div>
                         ) : roomState === 'loading' ? (
                           <p className="text-xs text-zinc-400">Checking custom room lobby...</p>
                         ) : roomState === 'empty' ? (
@@ -371,9 +385,31 @@ export function MyEntriesView({
                           </p>
                         ) : (
                           <div className="space-y-3">
-                            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
-                              <ShieldCheck className="w-4 h-4" />
-                              <span>Custom Room Credentials Live</span>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
+                                <ShieldCheck className="w-4 h-4" />
+                                <span>Custom Room Credentials Live</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleCopy(
+                                    `${reg.id}-both`,
+                                    `Room ID: ${roomState.roomId} | Password: ${roomState.roomPassword}`
+                                  )
+                                }
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#181B22] hover:bg-[#222630] border border-[#292D38] text-[11px] font-medium text-zinc-200 transition-colors"
+                              >
+                                {copiedKey === `${reg.id}-both` ? (
+                                  <>
+                                    <Check className="w-3 h-3 text-emerald-400" /> Copied Both
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="w-3 h-3" /> Copy ID + Pass
+                                  </>
+                                )}
+                              </button>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                               <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-[#0D0F13] border border-[#262B35]">
@@ -457,15 +493,17 @@ export function MyEntriesView({
                         </div>
 
                         {confirmCancelId === reg.id ? (
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs text-zinc-400">Release slot?</span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] text-amber-300">
+                              Permanent — you cannot re-register for this lobby.
+                            </span>
                             <button
                               type="button"
                               disabled={busyCancelId === reg.id}
                               onClick={() => handleCancel(reg)}
-                              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-semibold text-white transition-colors disabled:opacity-60"
+                              className="px-3 py-1.5 rounded bg-rose-600 hover:bg-rose-700 text-xs font-semibold text-white transition-colors disabled:opacity-60"
                             >
-                              {busyCancelId === reg.id ? 'Cancelling...' : 'Confirm Cancel'}
+                              {busyCancelId === reg.id ? 'Cancelling...' : 'Confirm Withdraw'}
                             </button>
                             <button
                               type="button"

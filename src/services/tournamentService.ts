@@ -607,6 +607,51 @@ export async function adminUpdateTournamentStatus(
   }
 }
 
+export interface UpdateTournamentInput {
+  title: string;
+  entryFee: number;
+  prizePool: number;
+  perKillReward: number;
+  upiId: string;
+  maxSlots: number;
+  scheduledAt: string;
+  registrationClosesAt: string;
+  rulesSummary: string;
+  organizerName: string;
+  status: TournamentStatus;
+  registeredSlots: number;
+}
+
+export async function adminUpdateTournament(
+  tournamentId: string,
+  input: UpdateTournamentInput
+): Promise<void> {
+  const path = `tournaments/${tournamentId}`;
+  const cleanEntryFee = Math.max(0, Math.min(50000, Math.round(input.entryFee)));
+  const cleanMaxSlots = Math.max(
+    Math.max(2, input.registeredSlots),
+    Math.min(100, Math.round(input.maxSlots))
+  );
+  try {
+    await updateDoc(doc(db, 'tournaments', tournamentId), {
+      title: input.title.trim().slice(0, VALIDATION.TITLE_MAX),
+      entryFee: cleanEntryFee,
+      prizePool: Math.max(0, Math.min(1000000, Math.round(input.prizePool))),
+      perKillReward: Math.max(0, Math.min(10000, Math.round(input.perKillReward))),
+      upiId: cleanEntryFee === 0 ? '' : input.upiId.trim().slice(0, VALIDATION.UPI_MAX),
+      maxSlots: cleanMaxSlots,
+      scheduledAt: input.scheduledAt,
+      registrationClosesAt: input.registrationClosesAt,
+      rulesSummary: input.rulesSummary.trim().slice(0, VALIDATION.RULES_MAX),
+      organizerName: input.organizerName.trim().slice(0, VALIDATION.ORGANIZER_NAME_MAX),
+      status: input.status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 export async function adminDeleteTournament(tournamentId: string): Promise<void> {
   const path = `tournaments/${tournamentId}`;
   try {

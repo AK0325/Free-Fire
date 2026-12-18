@@ -4,6 +4,7 @@ import {
   Download,
   KeyRound,
   MessageCircle,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -18,6 +19,7 @@ import {
   adminDeleteTournament,
   adminPublishRoomCredentials,
   adminSeedSampleTournaments,
+  adminUpdateTournament,
   adminUpdateTournamentStatus,
   adminVerifyRegistration,
   exportRegistrationsToCsv,
@@ -70,6 +72,21 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
   const [roomPassInput, setRoomPassInput] = useState('');
   const [roomNotesInput, setRoomNotesInput] = useState('');
   const [savingRoom, setSavingRoom] = useState(false);
+
+  // Edit tournament modal state
+  const [editModalTournament, setEditModalTournament] = useState<Tournament | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editEntryFee, setEditEntryFee] = useState(0);
+  const [editPrizePool, setEditPrizePool] = useState(0);
+  const [editPerKill, setEditPerKill] = useState(0);
+  const [editUpiId, setEditUpiId] = useState('');
+  const [editMaxSlots, setEditMaxSlots] = useState(12);
+  const [editScheduledAt, setEditScheduledAt] = useState('');
+  const [editClosesAt, setEditClosesAt] = useState('');
+  const [editOrganizerName, setEditOrganizerName] = useState('');
+  const [editRules, setEditRules] = useState('');
+  const [editStatus, setEditStatus] = useState<TournamentStatus>('open');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   // Create tournament form state
   const defaultStart = toLocalDateTimeInputValue(new Date(Date.now() + 24 * 3600 * 1000));
@@ -148,6 +165,62 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
       setFeedback(formatUserError(err, 'Failed to update registration.'));
     } finally {
       setBusyRegId(null);
+    }
+  };
+
+  const handleOpenEditModal = (t: Tournament) => {
+    setEditModalTournament(t);
+    setEditTitle(t.title);
+    setEditEntryFee(t.entryFee);
+    setEditPrizePool(t.prizePool);
+    setEditPerKill(t.perKillReward);
+    setEditUpiId(t.upiId);
+    setEditMaxSlots(t.maxSlots);
+    setEditScheduledAt(t.scheduledAt);
+    setEditClosesAt(t.registrationClosesAt);
+    setEditOrganizerName(t.organizerName);
+    setEditRules(t.rulesSummary);
+    setEditStatus(t.status);
+  };
+
+  const handleSaveEditTournament = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editModalTournament) return;
+    setFeedback(null);
+
+    if (Number(editEntryFee) > 0 && !editUpiId.trim()) {
+      setFeedback('Enter your Organizer UPI ID for paid tournaments.');
+      return;
+    }
+    const startMs = new Date(editScheduledAt).getTime();
+    const closeMs = new Date(editClosesAt).getTime();
+    if (!Number.isNaN(startMs) && !Number.isNaN(closeMs) && closeMs > startMs) {
+      setFeedback('Registration close time must be before the match start time.');
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      await adminUpdateTournament(editModalTournament.id, {
+        title: editTitle,
+        entryFee: Number(editEntryFee),
+        prizePool: Number(editPrizePool),
+        perKillReward: Number(editPerKill),
+        upiId: editUpiId,
+        maxSlots: Number(editMaxSlots),
+        scheduledAt: editScheduledAt,
+        registrationClosesAt: editClosesAt,
+        rulesSummary: editRules,
+        organizerName: editOrganizerName,
+        status: editStatus,
+        registeredSlots: editModalTournament.registeredSlots,
+      });
+      setFeedback(`Updated "${editTitle.trim()}" successfully.`);
+      setEditModalTournament(null);
+    } catch (err) {
+      setFeedback(formatUserError(err, 'Could not update tournament.'));
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -761,6 +834,14 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
                           <div className="inline-flex items-center gap-2">
                             <button
                               type="button"
+                              onClick={() => handleOpenEditModal(t)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#1A1D25] hover:bg-[#242833] border border-[#2B303C] text-zinc-200 font-medium transition-colors"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => handleOpenRoomModal(t)}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-300 font-medium transition-colors"
                             >
@@ -1063,6 +1144,202 @@ export function OrganizerConsole({ user, tournaments }: OrganizerConsoleProps) {
             </button>
           </div>
         </form>
+      )}
+
+      {/* Edit Tournament Modal */}
+      {editModalTournament && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            onSubmit={handleSaveEditTournament}
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#111215] border border-[#262932] rounded-md p-6 space-y-5"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-display text-2xl font-bold uppercase text-white">
+                  Edit Tournament
+                </h3>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  {editModalTournament.mode} · {editModalTournament.mapName} ·{' '}
+                  {editModalTournament.registeredSlots} registered
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditModalTournament(null)}
+                className="p-1.5 rounded text-zinc-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="sm:col-span-2">
+                <label className="block font-medium text-zinc-300 mb-1">Tournament Title *</label>
+                <input
+                  type="text"
+                  required
+                  minLength={3}
+                  maxLength={100}
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full px-3 py-2 rounded bg-[#09090B] border border-[#262932] text-sm text-white focus:border-zinc-400 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-zinc-300 mb-1">Match Start *</label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={editScheduledAt}
+                  onChange={(e) => setEditScheduledAt(e.target.value)}
+                  className="w-full px-3 py-2 rounded bg-[#09090B] border border-[#262932] font-mono text-sm text-white focus:border-zinc-400 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-zinc-300 mb-1">Registration Closes *</label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={editClosesAt}
+                  onChange={(e) => setEditClosesAt(e.target.value)}
+                  className="w-full px-3 py-2 rounded bg-[#09090B] border border-[#262932] font-mono text-sm text-white focus:border-zinc-400 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-zinc-300 mb-1">Entry Fee (₹)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={50000}
+                  required
+                  value={editEntryFee}
+                  onChange={(e) => setEditEntryFee(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded bg-[#09090B] border border-[#262932] font-mono text-sm text-white focus:border-zinc-400 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-zinc-300 mb-1">Prize Pool (₹)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={1000000}
+                  required
+                  value={editPrizePool}
+                  onChange={(e) => setEditPrizePool(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded bg-[#09090B] border border-[#262932] font-mono text-sm text-white focus:border-zinc-400 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-zinc-300 mb-1">Per Kill Reward (₹)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={10000}
+                  required
+                  value={editPerKill}
+                  onChange={(e) => setEditPerKill(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded bg-[#09090B] border border-[#262932] font-mono text-sm text-white focus:border-zinc-400 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-zinc-300 mb-1">
+                  Max Slots (min {Math.max(2, editModalTournament.registeredSlots)})
+                </label>
+                <input
+                  type="number"
+                  min={Math.max(2, editModalTournament.registeredSlots)}
+                  max={100}
+                  required
+                  value={editMaxSlots}
+                  onChange={(e) => setEditMaxSlots(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded bg-[#09090B] border border-[#262932] font-mono text-sm text-white focus:border-zinc-400 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-zinc-300 mb-1">
+                  Organizer UPI ID {editEntryFee === 0 && '(Free)'}
+                </label>
+                <input
+                  type="text"
+                  maxLength={100}
+                  required={editEntryFee > 0}
+                  disabled={editEntryFee === 0}
+                  value={editUpiId}
+                  onChange={(e) => setEditUpiId(e.target.value)}
+                  placeholder="yourname@okaxis"
+                  className="w-full px-3 py-2 rounded bg-[#09090B] border border-[#262932] font-mono text-sm text-white focus:border-zinc-400 focus:outline-none disabled:opacity-50"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-zinc-300 mb-1">Organizer Name *</label>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  value={editOrganizerName}
+                  onChange={(e) => setEditOrganizerName(e.target.value)}
+                  className="w-full px-3 py-2 rounded bg-[#09090B] border border-[#262932] text-sm text-white focus:border-zinc-400 focus:outline-none"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block font-medium text-zinc-300 mb-1">Status</label>
+                <select
+                  value={editStatus}
+                  onChange={(e) => setEditStatus(e.target.value as TournamentStatus)}
+                  className="w-full px-3 py-2 rounded bg-[#09090B] border border-[#262932] text-sm text-white focus:border-zinc-400 focus:outline-none"
+                >
+                  <option value="open">Open</option>
+                  <option value="full">Full</option>
+                  <option value="live">Live</option>
+                  <option value="completed">Completed</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block font-medium text-zinc-300 mb-1">Rules & Notes</label>
+                <textarea
+                  rows={3}
+                  maxLength={1200}
+                  value={editRules}
+                  onChange={(e) => setEditRules(e.target.value)}
+                  className="w-full px-3 py-2 rounded bg-[#09090B] border border-[#262932] text-sm text-white focus:border-zinc-400 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#202229]">
+              <button
+                type="button"
+                onClick={() => setEditModalTournament(null)}
+                className="px-4 py-2 rounded text-xs text-zinc-400 hover:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className="px-5 py-2 rounded bg-[#FF461F] hover:bg-[#E53A16] text-xs font-semibold text-white transition-colors disabled:opacity-60"
+              >
+                {savingEdit ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
       {/* Room Credentials Publisher Modal */}
