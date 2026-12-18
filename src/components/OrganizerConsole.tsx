@@ -3,6 +3,7 @@ import {
   CalendarClock,
   Check,
   Download,
+  Image as ImageIcon,
   KeyRound,
   MessageCircle,
   Pencil,
@@ -43,6 +44,7 @@ import {
 } from '../types';
 import { OrganizerBracketsPanel } from './OrganizerBracketsPanel';
 import { OrganizerWhatsAppPanel } from './OrganizerWhatsAppPanel';
+import { QrCodeSvg } from './QrCodeSvg';
 import {
   buildRegistrationConfirmationMessage,
   buildWhatsAppLink,
@@ -74,6 +76,7 @@ export function OrganizerConsole({
   const [searchQuery, setSearchQuery] = useState('');
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [busyRegId, setBusyRegId] = useState<string | null>(null);
+  const [proofModalReg, setProofModalReg] = useState<Registration | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   // Room publisher modal state
@@ -675,8 +678,23 @@ export function OrganizerConsole({
                           <p className="font-mono tabular-nums text-white">
                             {formatInr(reg.entryFeePaid)} · {reg.paymentMethod}
                           </p>
-                          <p className="font-mono text-orange-300 mt-0.5">{reg.paymentRef}</p>
+                          <p className="font-mono text-[#F5B800] mt-0.5">{reg.paymentRef}</p>
                           <p className="font-mono text-zinc-400 mt-0.5">{reg.whatsappNumber}</p>
+                          {reg.paymentScreenshot && (
+                            <button
+                              type="button"
+                              onClick={() => setProofModalReg(reg)}
+                              className="mt-2 inline-flex items-center gap-2 px-2 py-1 rounded bg-[#1A1D26] hover:bg-[#242834] border border-[#2F3443] text-[11px] font-medium text-zinc-100 transition-colors"
+                            >
+                              <img
+                                src={reg.paymentScreenshot}
+                                alt="Payment proof thumbnail"
+                                className="w-6 h-6 rounded object-cover border border-white/10"
+                              />
+                              <ImageIcon className="w-3 h-3 text-[#F5B800]" />
+                              View Proof
+                            </button>
+                          )}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <span
@@ -1129,8 +1147,26 @@ export function OrganizerConsole({
                 value={upiId}
                 onChange={(e) => setUpiId(e.target.value)}
                 placeholder="yourname@okaxis"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#0D0F13] border border-[#282C36] font-mono text-sm text-white placeholder:text-zinc-500 focus:border-orange-500 focus:outline-none disabled:opacity-50"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#0D0F13] border border-[#282C36] font-mono text-sm text-white placeholder:text-zinc-500 focus:border-[#E11D1D] focus:outline-none disabled:opacity-50"
               />
+              {entryFee > 0 && upiId.trim().includes('@') && (
+                <div className="mt-2.5 p-2.5 rounded-lg bg-[#161920] border border-[#262B36] flex items-center gap-3">
+                  <QrCodeSvg
+                    value={`upi://pay?pa=${encodeURIComponent(upiId.trim())}&pn=${encodeURIComponent(organizerName.trim() || 'Inferno Arena')}&am=${encodeURIComponent(String(entryFee))}&cu=INR&tn=${encodeURIComponent((title.trim() || 'Tournament Entry').slice(0, 40))}`}
+                    size={68}
+                    label="Live preview of player UPI QR code"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold text-[#F5B800]">
+                      Auto-Generated Player QR Ready
+                    </p>
+                    <p className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
+                      Players will scan this QR to pay {formatInr(entryFee)} and upload their
+                      screenshot + UTR.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div>
@@ -1478,13 +1514,129 @@ export function OrganizerConsole({
                 <button
                   type="submit"
                   disabled={savingRoom}
-                  className="px-5 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-xs font-semibold text-white transition-colors disabled:opacity-60"
+                  className="px-5 py-2 rounded-lg bg-[#E11D1D] hover:bg-[#B91C1C] text-xs font-semibold text-white transition-colors disabled:opacity-60"
                 >
                   {savingRoom ? 'Publishing...' : 'Save & Unlock for Confirmed'}
                 </button>
               </div>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* PAYMENT SCREENSHOT PROOF LIGHTBOX MODAL */}
+      {proofModalReg && proofModalReg.paymentScreenshot && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setProofModalReg(null)}
+        >
+          <div
+            className="w-full max-w-2xl bg-[#12141A] border border-[#2A2E3A] rounded-xl overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-[#22252E] flex items-center justify-between gap-4">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-wider text-[#F5B800]">
+                  Slot #{String(proofModalReg.slotNumber).padStart(2, '0')} ·{' '}
+                  {proofModalReg.tournamentTitle}
+                </p>
+                <h3 className="font-display text-2xl font-bold text-white leading-tight">
+                  {proofModalReg.teamName} — Payment Proof
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProofModalReg(null)}
+                aria-label="Close payment proof"
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#1E222D]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-start max-h-[80vh] overflow-y-auto">
+              <div className="md:col-span-7 bg-black rounded-lg border border-[#242834] p-2 flex items-center justify-center">
+                <img
+                  src={proofModalReg.paymentScreenshot}
+                  alt={`Payment proof from ${proofModalReg.teamName}`}
+                  className="max-h-[60vh] w-auto object-contain rounded"
+                />
+              </div>
+
+              <div className="md:col-span-5 space-y-4 text-xs">
+                <div className="p-3.5 rounded-lg bg-[#171A22] border border-[#262B36] space-y-2.5">
+                  <div>
+                    <p className="text-[10px] font-mono uppercase text-zinc-500">Amount & App</p>
+                    <p className="font-mono font-bold text-white text-sm mt-0.5">
+                      {formatInr(proofModalReg.entryFeePaid)} · {proofModalReg.paymentMethod}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-mono uppercase text-zinc-500">
+                      Submitted UTR / Ref
+                    </p>
+                    <p className="font-mono font-bold text-[#F5B800] text-sm mt-0.5 break-all">
+                      {proofModalReg.paymentRef}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-mono uppercase text-zinc-500">Captain</p>
+                    <p className="text-zinc-200 mt-0.5">
+                      {proofModalReg.captainName} ({proofModalReg.captainIgn})
+                    </p>
+                    <p className="font-mono text-zinc-400">{proofModalReg.whatsappNumber}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-mono uppercase text-zinc-500">Current Status</p>
+                    <p
+                      className={`font-semibold capitalize mt-0.5 ${
+                        proofModalReg.status === 'confirmed'
+                          ? 'text-emerald-400'
+                          : proofModalReg.status === 'rejected'
+                            ? 'text-rose-400'
+                            : 'text-amber-400'
+                      }`}
+                    >
+                      {proofModalReg.status}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    disabled={
+                      busyRegId === proofModalReg.id || proofModalReg.status === 'confirmed'
+                    }
+                    onClick={async () => {
+                      await handleVerify(proofModalReg, 'confirmed');
+                      setProofModalReg(null);
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold uppercase tracking-wider text-white transition-colors disabled:opacity-40"
+                  >
+                    <Check className="w-4 h-4" />
+                    Approve & Confirm Slot
+                  </button>
+                  <button
+                    type="button"
+                    disabled={
+                      busyRegId === proofModalReg.id || proofModalReg.status === 'rejected'
+                    }
+                    onClick={async () => {
+                      await handleVerify(proofModalReg, 'rejected');
+                      setProofModalReg(null);
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-xs font-bold uppercase tracking-wider text-rose-300 transition-colors disabled:opacity-40"
+                  >
+                    <X className="w-4 h-4" />
+                    Reject Payment
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </section>

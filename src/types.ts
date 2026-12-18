@@ -138,6 +138,7 @@ export interface Registration {
   teammates: Teammate[];
   paymentMethod: PaymentMethod;
   paymentRef: string;
+  paymentScreenshot?: string;
   entryFeePaid: number;
   agreedToRules: boolean;
   slotNumber: number;
@@ -181,6 +182,7 @@ export const VALIDATION = {
   EMAIL_MAX: 120,
   PAYMENT_REF_MIN: 2,
   PAYMENT_REF_MAX: 60,
+  PAYMENT_SCREENSHOT_MAX: 360000,
   UPI_MAX: 100,
   RULES_MAX: 1200,
   ORGANIZER_NAME_MIN: 2,

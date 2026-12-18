@@ -346,6 +346,7 @@ export interface SubmitRegistrationInput {
   teammates: Teammate[];
   paymentMethod: PaymentMethod;
   paymentRef: string;
+  paymentScreenshot?: string;
   agreedToRules: boolean;
 }
 
@@ -423,6 +424,10 @@ export async function submitRegistration(input: SubmitRegistrationInput): Promis
           : input.paymentRef.trim().slice(0, VALIDATION.PAYMENT_REF_MAX);
       const cleanPaymentMethod: PaymentMethod =
         latestTournament.entryFee === 0 ? 'Free' : input.paymentMethod;
+      const cleanPaymentScreenshot =
+        latestTournament.entryFee === 0
+          ? ''
+          : (input.paymentScreenshot ?? '').trim().slice(0, VALIDATION.PAYMENT_SCREENSHOT_MAX);
       const now = serverTimestamp();
 
       const regPayload = {
@@ -444,6 +449,7 @@ export async function submitRegistration(input: SubmitRegistrationInput): Promis
         teammates: cleanTeammates,
         paymentMethod: cleanPaymentMethod,
         paymentRef: cleanPaymentRef,
+        ...(cleanPaymentScreenshot ? { paymentScreenshot: cleanPaymentScreenshot } : {}),
         entryFeePaid: latestTournament.entryFee,
         agreedToRules: true,
         slotNumber: nextSlot,
@@ -511,6 +517,7 @@ export interface UpdatePendingRegistrationInput {
   teammates: Teammate[];
   paymentMethod: PaymentMethod;
   paymentRef: string;
+  paymentScreenshot?: string;
 }
 
 export async function updatePendingRegistration(
@@ -548,6 +555,13 @@ export async function updatePendingRegistration(
       registration.entryFeePaid === 0
         ? 'FREE'
         : input.paymentRef.trim().slice(0, VALIDATION.PAYMENT_REF_MAX),
+    ...(input.paymentScreenshot !== undefined && registration.entryFeePaid > 0
+      ? {
+          paymentScreenshot: input.paymentScreenshot
+            .trim()
+            .slice(0, VALIDATION.PAYMENT_SCREENSHOT_MAX),
+        }
+      : {}),
     updatedAt: now,
   });
 

@@ -4,15 +4,19 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Download,
   ExternalLink,
+  ImagePlus,
   MessageCircle,
+  Trash2,
   UserCheck,
   Users,
   X,
 } from 'lucide-react';
 import { type User } from 'firebase/auth';
 import { formatUserError } from '../firebase';
-import { QrCodeSvg } from './QrCodeSvg';
+import { downloadQrPng, QrCodeSvg } from './QrCodeSvg';
+import { compressPaymentScreenshot, estimateDataUrlKb } from '../utils/imageCompress';
 import {
   saveUserProfile,
   submitRegistration,
@@ -133,6 +137,10 @@ export function RegistrationModal({
   const [paymentRef, setPaymentRef] = useState(
     editingRegistration?.paymentRef ?? (isFree ? 'FREE' : '')
   );
+  const [paymentScreenshot, setPaymentScreenshot] = useState(
+    editingRegistration?.paymentScreenshot ?? ''
+  );
+  const [compressingScreenshot, setCompressingScreenshot] = useState(false);
   const [agreedToRules, setAgreedToRules] = useState(isEditing);
   const [saveAsDefault, setSaveAsDefault] = useState(!isEditing);
 
@@ -202,6 +210,22 @@ export function RegistrationModal({
     setTimeout(() => setCopiedUpi(false), 1800);
   };
 
+  const handleScreenshotChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setErrorMsg(null);
+    setCompressingScreenshot(true);
+    try {
+      const compressed = await compressPaymentScreenshot(file);
+      setPaymentScreenshot(compressed);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not process screenshot.');
+    } finally {
+      setCompressingScreenshot(false);
+    }
+  };
+
   const filledPlayersCount =
     (captainIgn.trim().length >= 2 && VALIDATION.FF_UID_PATTERN.test(captainUid.trim()) ? 1 : 0) +
     teammates.filter(
@@ -265,6 +289,9 @@ export function RegistrationModal({
       if (paymentRef.trim().length < 6 || paymentRef.trim().length > VALIDATION.PAYMENT_REF_MAX) {
         return 'Enter your UPI Transaction ID / 12-digit UTR number (minimum 6 characters).';
       }
+      if (!paymentScreenshot.trim()) {
+        return 'Please upload your UPI payment screenshot showing the Transaction ID / UTR.';
+      }
     }
 
     if (!agreedToRules) {
@@ -307,6 +334,7 @@ export function RegistrationModal({
           teammates,
           paymentMethod,
           paymentRef,
+          paymentScreenshot: isFree ? '' : paymentScreenshot,
         });
         const updated: Registration = {
           ...editingRegistration,
@@ -323,6 +351,7 @@ export function RegistrationModal({
           teammates,
           paymentMethod: isFree ? 'Free' : paymentMethod,
           paymentRef: isFree ? 'FREE' : paymentRef.trim(),
+          paymentScreenshot: isFree ? '' : paymentScreenshot,
         };
         onSuccess(updated);
         onClose();
@@ -344,6 +373,7 @@ export function RegistrationModal({
           teammates,
           paymentMethod,
           paymentRef,
+          paymentScreenshot: isFree ? '' : paymentScreenshot,
           agreedToRules,
         });
 
@@ -952,22 +982,23 @@ export function RegistrationModal({
                     : '';
 
                   return (
-                    <div className="p-4 rounded-md bg-[#16181D] border border-[#262932] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="p-4 sm:p-5 rounded-lg bg-[#14161D] border border-[#2A2D38] flex flex-col sm:flex-row sm:items-center justify-between gap-5">
                       <div className="space-y-3 min-w-0">
                         <div>
                           <p className="text-xs text-zinc-400">
-                            Pay{' '}
+                            Step 1 · Pay{' '}
                             <strong className="font-mono text-white">
                               {formatInr(tournament.entryFee)}
                             </strong>{' '}
-                            via UPI before submitting
+                            by scanning QR or using UPI ID
                           </p>
-                          <p className="font-mono text-sm font-medium text-[#FF461F] mt-0.5 break-all">
+                          <p className="font-mono text-base font-bold text-[#F5B800] mt-1 break-all">
                             {tournament.upiId || 'Contact organizer for UPI'}
                           </p>
                           {upiPayUri && (
-                            <p className="text-[11px] text-zinc-500 mt-1">
-                              Scan QR from GPay / PhonePe / Paytm or tap Pay via UPI App.
+                            <p className="text-[11px] text-zinc-400 mt-1">
+                              Scan QR in GPay / PhonePe / Paytm, or save QR to gallery and scan
+                              from your phone.
                             </p>
                           )}
                         </div>
@@ -997,19 +1028,32 @@ export function RegistrationModal({
                                 </>
                               )}
                             </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                downloadQrPng(
+                                  upiPayUri,
+                                  `inferno-arena-${tournament.entryFee}inr-qr.png`
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22252E] hover:bg-[#2C303C] text-xs font-medium text-zinc-100 transition-colors"
+                            >
+                              <Download className="w-3.5 h-3.5 text-[#F5B800]" />
+                              Save QR
+                            </button>
                           </div>
                         )}
                       </div>
 
                       {upiPayUri && (
-                        <div className="flex flex-col items-center sm:items-end gap-1.5 shrink-0">
+                        <div className="flex flex-col items-center gap-1.5 shrink-0 p-2.5 rounded-lg bg-white/5 border border-white/10">
                           <QrCodeSvg
                             value={upiPayUri}
-                            size={116}
+                            size={152}
                             label={`UPI QR code to pay ${formatInr(tournament.entryFee)} to ${tournament.upiId}`}
                           />
-                          <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                            Scan · {formatInr(tournament.entryFee)}
+                          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#F5B800]">
+                            Scan & Pay · {formatInr(tournament.entryFee)}
                           </span>
                         </div>
                       )}
@@ -1020,12 +1064,12 @@ export function RegistrationModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                      Payment App <span className="text-orange-400">*</span>
+                      Payment App <span className="text-[#E11D1D]">*</span>
                     </label>
                     <select
                       value={paymentMethod}
                       onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#0D0F13] border border-[#282C36] focus:border-orange-500 focus:outline-none text-sm text-white"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#0D0F13] border border-[#282C36] focus:border-[#E11D1D] focus:outline-none text-sm text-white"
                     >
                       <option value="UPI">UPI (Any App)</option>
                       <option value="GPay">Google Pay (GPay)</option>
@@ -1036,7 +1080,7 @@ export function RegistrationModal({
 
                   <div>
                     <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                      Transaction ID / 12-Digit UTR <span className="text-orange-400">*</span>
+                      UTR / Transaction Number <span className="text-[#E11D1D]">*</span>
                     </label>
                     <input
                       type="text"
@@ -1045,10 +1089,83 @@ export function RegistrationModal({
                       maxLength={VALIDATION.PAYMENT_REF_MAX}
                       value={paymentRef}
                       onChange={(e) => setPaymentRef(e.target.value)}
-                      placeholder="e.g. 435182940123"
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#0D0F13] border border-[#282C36] focus:border-orange-500 focus:outline-none font-mono text-sm text-white placeholder:text-zinc-500"
+                      placeholder="12-digit UTR e.g. 435182940123"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#0D0F13] border border-[#282C36] focus:border-[#E11D1D] focus:outline-none font-mono text-sm text-white placeholder:text-zinc-500"
                     />
                   </div>
+                </div>
+
+                {/* Required Payment Screenshot Upload */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-medium text-zinc-300">
+                      Payment Screenshot <span className="text-[#E11D1D]">*</span>
+                    </label>
+                    <span className="text-[11px] text-zinc-500">
+                      Must clearly show amount & UTR / Transaction ID
+                    </span>
+                  </div>
+
+                  {paymentScreenshot ? (
+                    <div className="p-3 rounded-lg bg-[#14161D] border border-emerald-500/35 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img
+                          src={paymentScreenshot}
+                          alt="Uploaded UPI payment screenshot preview"
+                          className="w-16 h-16 rounded object-cover border border-white/15 bg-black shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                            Screenshot Attached
+                          </p>
+                          <p className="font-mono text-[11px] text-zinc-400 mt-0.5">
+                            Compressed · {estimateDataUrlKb(paymentScreenshot)} KB
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <label className="cursor-pointer px-3 py-1.5 rounded bg-[#22252E] hover:bg-[#2C303C] text-xs font-medium text-zinc-100 transition-colors">
+                          Replace
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => void handleScreenshotChange(e)}
+                            className="sr-only"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setPaymentScreenshot('')}
+                          aria-label="Remove payment screenshot"
+                          className="p-1.5 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <label className="cursor-pointer flex flex-col items-center justify-center gap-2 px-4 py-5 rounded-lg bg-[#0D0F13] border border-dashed border-[#343846] hover:border-[#F5B800]/65 transition-colors text-center">
+                      <ImagePlus className="w-6 h-6 text-[#F5B800]" />
+                      <div>
+                        <p className="text-xs font-semibold text-zinc-100">
+                          {compressingScreenshot
+                            ? 'Compressing screenshot...'
+                            : 'Tap to Upload Payment Screenshot'}
+                        </p>
+                        <p className="text-[11px] text-zinc-500 mt-0.5">
+                          JPG, PNG, or WebP from GPay / PhonePe / Paytm
+                        </p>
+                      </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={compressingScreenshot}
+                        onChange={(e) => void handleScreenshotChange(e)}
+                        className="sr-only"
+                      />
+                    </label>
+                  )}
                 </div>
               </div>
             )}

@@ -1,4 +1,8 @@
 {
+  "firestore": {
+    "database": "ai-studio-bef99ad5-7d6f-4fa3-9824-08a4d6943964",
+    "rules": "firestore.rules"
+  },
   "hosting": {
     "site": "infernoarena-ff",
     "public": "dist",

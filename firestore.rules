@@ -229,7 +229,7 @@ service cloud.firestore {
         'teamName', 'teamTag', 'squadSize', 'serverRegion',
         'captainName', 'captainIgn', 'captainUid',
         'whatsappNumber', 'email', 'guildName', 'deviceType',
-        'teammates', 'paymentMethod', 'paymentRef', 'entryFeePaid',
+        'teammates', 'paymentMethod', 'paymentRef', 'paymentScreenshot', 'entryFeePaid',
         'agreedToRules', 'slotNumber', 'status', 'organizerNote',
         'createdAt', 'updatedAt'
       ]) &&
@@ -251,6 +251,11 @@ service cloud.firestore {
       isValidTeammatesList(data.teammates) &&
       data.paymentMethod is string && data.paymentMethod in ['Free', 'UPI', 'GPay', 'PhonePe', 'Paytm'] &&
       data.paymentRef is string && data.paymentRef.size() >= 2 && data.paymentRef.size() <= 60 &&
+      (!('paymentScreenshot' in data) || (
+        data.paymentScreenshot is string &&
+        data.paymentScreenshot.size() <= 360000 &&
+        (data.paymentScreenshot == '' || (data.paymentScreenshot.size() >= 22 && data.paymentScreenshot[0:11] == 'data:image/'))
+      )) &&
       data.entryFeePaid is number && data.entryFeePaid >= 0 && data.entryFeePaid <= 50000 &&
       data.agreedToRules is bool && data.agreedToRules == true &&
       data.slotNumber is number && data.slotNumber >= 1 && data.slotNumber <= 100 &&
@@ -555,7 +560,7 @@ service cloud.firestore {
               'teamName', 'teamTag', 'squadSize', 'serverRegion',
               'captainName', 'captainIgn', 'captainUid',
               'whatsappNumber', 'guildName', 'deviceType', 'teammates',
-              'paymentMethod', 'paymentRef', 'updatedAt'
+              'paymentMethod', 'paymentRef', 'paymentScreenshot', 'updatedAt'
             ])
           ) ||
           // Tier 2 Action B: Player cancels own active registration (non-terminal)
