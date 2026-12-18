@@ -255,10 +255,10 @@ export function MyEntriesView({
                 return (
                   <motion.article
                     key={reg.id}
-                    initial={{ opacity: 0, y: 14 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                    className="hud-corners bg-[#121418] border border-[#242832] hover:border-orange-500/35 rounded-xl p-6 space-y-5 transition-colors"
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    className="bg-[#111215] border border-[#23252C] hover:border-[#393D4A] rounded-md p-6 space-y-5 transition-colors"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div>

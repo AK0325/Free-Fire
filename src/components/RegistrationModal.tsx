@@ -401,10 +401,10 @@ export function RegistrationModal({
         aria-modal="true"
       >
         <motion.div
-          initial={{ opacity: 0, scale: 0.93, y: 16 }}
+          initial={{ opacity: 0, scale: 0.97, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-          className="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-[#121418] border border-emerald-500/35 shadow-[0_24px_80px_rgba(16,185,129,0.16)] rounded-xl p-6 sm:p-7"
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-[#111215] border border-[#262932] shadow-2xl rounded-md p-6 sm:p-7"
         >
           <div className="flex items-center gap-3 mb-5">
             <div className="w-11 h-11 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
@@ -539,7 +539,7 @@ export function RegistrationModal({
           <button
             type="button"
             onClick={onClose}
-            className="btn-inferno w-full py-2.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-sm font-semibold text-white transition-all"
+            className="w-full py-2.5 rounded bg-[#FF461F] hover:bg-[#E53A16] text-sm font-semibold text-white transition-colors"
           >
             Done
           </button>
@@ -552,17 +552,17 @@ export function RegistrationModal({
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md"
+      transition={{ duration: 0.16 }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="registration-form-title"
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 16 }}
+        initial={{ opacity: 0, scale: 0.97, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-        className="w-full max-w-3xl max-h-[92vh] bg-[#121418] border border-orange-500/25 shadow-[0_24px_80px_rgba(0,0,0,0.75)] rounded-xl overflow-hidden flex flex-col"
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-3xl max-h-[92vh] bg-[#111215] border border-[#262932] shadow-2xl rounded-md overflow-hidden flex flex-col"
       >
         {/* Modal Header */}
         <div className="px-6 py-5 border-b border-[#22252E] flex items-start justify-between gap-4 shrink-0">
@@ -1070,7 +1070,7 @@ export function RegistrationModal({
             <button
               type="submit"
               disabled={submitting}
-              className="btn-inferno px-6 py-2.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-sm font-semibold text-white shadow-[0_0_20px_rgba(249,115,22,0.3)] transition-all whitespace-nowrap disabled:opacity-60"
+              className="px-6 py-2.5 rounded bg-[#FF461F] hover:bg-[#E53A16] text-sm font-semibold text-white transition-colors whitespace-nowrap disabled:opacity-60"
             >
               {submitting
                 ? 'Submitting...'

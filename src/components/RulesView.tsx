@@ -48,32 +48,34 @@ export function RulesView({ onBrowseTournaments }: RulesViewProps) {
   return (
     <section className="max-w-7xl mx-auto px-5 sm:px-8 py-12 space-y-10">
       {/* Visual Arsenal Header Banner */}
-      <div className="hud-corners relative rounded-2xl border border-[#242832] overflow-hidden bg-[#121418]">
+      <div className="relative rounded-md border border-[#23252C] overflow-hidden bg-[#111215]">
         <div className="absolute inset-0">
           <MediaImage
             src={SHOWCASE_BANNERS.gunsArsenal}
             alt="Competitive Free Fire loadout banner"
             fallbackLabel="Official Rules"
-            className="w-full h-full object-cover object-center opacity-50"
+            className="w-full h-full object-cover object-center opacity-30"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0B0C0E] via-[#0B0C0E]/88 to-[#0B0C0E]/55" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#09090B] via-[#09090B]/90 to-[#09090B]/65" />
         </div>
         <div className="relative z-10 p-6 sm:p-10 flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-white">
-              Official Rules & <span className="text-inferno-gradient">Scoring Matrix</span>
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#FF461F] mb-2">
+              Tournament Regulations
+            </p>
+            <h1 className="font-display text-4xl sm:text-5xl font-bold uppercase tracking-tight text-white">
+              Official Rules & Scoring Matrix
             </h1>
-            <p className="text-sm sm:text-base text-zinc-300 mt-2 leading-relaxed">
+            <p className="text-sm sm:text-base text-zinc-400 mt-2 leading-relaxed">
               Standardized competitive Free Fire regulations governing slot confirmation, fair play,
               custom room check-in, and prize settlement.
             </p>
           </div>
           <motion.button
             type="button"
-            whileHover={{ y: -1 }}
             whileTap={{ scale: 0.98 }}
             onClick={onBrowseTournaments}
-            className="btn-inferno px-5 py-2.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-sm font-semibold text-white shadow-[0_0_24px_rgba(249,115,22,0.32)] transition-all whitespace-nowrap"
+            className="px-5 py-2.5 rounded bg-[#FF461F] hover:bg-[#E53A16] text-sm font-semibold text-white transition-colors whitespace-nowrap"
           >
             View Open Tournaments
           </motion.button>
@@ -103,16 +105,16 @@ export function RulesView({ onBrowseTournaments }: RulesViewProps) {
 
         {/* Right 5 cols: FFWS-style Battle Royale Points Table */}
         <motion.aside
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="hud-corners lg:col-span-5 bg-[#121418] border border-[#242832] rounded-xl p-6"
+          transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+          className="lg:col-span-5 bg-[#111215] border border-[#23252C] rounded-md p-6"
         >
           <div className="flex items-center justify-between gap-2 mb-1">
-            <h2 className="font-display text-2xl font-bold text-white">
+            <h2 className="font-display text-2xl font-bold uppercase text-white">
               Battle Royale Scoring Table
             </h2>
-            <Trophy className="w-5 h-5 text-amber-400 shrink-0" />
+            <Trophy className="w-4 h-4 text-[#FF461F] shrink-0" />
           </div>
           <p className="text-xs text-zinc-400 mb-5">
             1 Point per Elimination · Tie-breaker: Total Booyahs, then Total Kills

@@ -4,15 +4,28 @@
   --font-display: "Barlow Condensed", sans-serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-obsidian: #09090b;
+  --color-panel: #111215;
+  --color-panel-elevated: #17191e;
+  --color-hairline: #23252c;
+  --color-signal: #ff461f;
+  --color-signal-hover: #e53a16;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #0b0c0e;
-    color: #f4f4f5;
+    background-color: #09090b;
+    color: #f4f4f6;
     scroll-behavior: smooth;
     color-scheme: dark;
+  }
+
+  body {
+    background-color: #09090b;
+    color: #f4f4f6;
+    overflow-x: hidden;
   }
 
   h1,
@@ -27,210 +40,51 @@
     font-variant-numeric: tabular-nums;
   }
 
+  ::selection {
+    background-color: rgba(255, 70, 31, 0.28);
+    color: #ffffff;
+  }
+
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
   }
 
   ::-webkit-scrollbar-track {
-    background: #0b0c0e;
+    background: #09090b;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #242834;
-    border-radius: 9999px;
+    background: #272932;
+    border-radius: 3px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #f97316;
+    background: #3e4250;
   }
 }
 
-/* Molten Inferno Gradient Text */
-.text-inferno-gradient {
-  background: linear-gradient(110deg, #ffffff 0%, #fed7aa 32%, #fb923c 55%, #f97316 78%, #fde047 100%);
-  background-size: 220% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: inferno-shimmer 6s ease-in-out infinite;
-}
-
-@keyframes inferno-shimmer {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
-/* Subtle tactical grid backdrop */
-.bg-tactical-grid {
+/* Subtle architectural dot/grid texture for esports broadcast panels */
+.bg-broadcast-grid {
   background-image:
-    linear-gradient(to right, rgba(249, 115, 22, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(249, 115, 22, 0.045) 1px, transparent 1px);
-  background-size: 48px 48px;
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 64px 64px;
 }
 
-/* Subtle diagonal carbon hazard texture */
-.bg-carbon-mesh {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
-  background-size: 16px 16px;
-}
-
-/* Tactical HUD corner brackets */
-.hud-corners {
-  position: relative;
-}
-
-.hud-corners::before,
-.hud-corners::after {
-  content: "";
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  pointer-events: none;
-  z-index: 10;
-  transition: border-color 0.25s ease, width 0.25s ease, height 0.25s ease;
-}
-
-.hud-corners::before {
-  top: 8px;
-  left: 8px;
-  border-top: 2px solid rgba(249, 115, 22, 0.55);
-  border-left: 2px solid rgba(249, 115, 22, 0.55);
-}
-
-.hud-corners::after {
-  bottom: 8px;
-  right: 8px;
-  border-bottom: 2px solid rgba(249, 115, 22, 0.55);
-  border-right: 2px solid rgba(249, 115, 22, 0.55);
-}
-
-.hud-corners:hover::before,
-.hud-corners:hover::after {
-  border-color: rgba(251, 146, 60, 0.95);
-  width: 18px;
-  height: 18px;
-}
-
-/* Primary button metallic sheen sweep */
-.btn-inferno {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.btn-inferno::after {
-  content: "";
-  position: absolute;
-  inset: -40% auto -40% -70%;
-  width: 55%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.28) 50%,
-    transparent 100%
-  );
-  transform: skewX(-24deg);
-  pointer-events: none;
-  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.btn-inferno:hover::after {
-  transform: translateX(360%) skewX(-24deg);
-}
-
-/* Slow cinematic scanline sweep for hero/arena banners */
-@keyframes scanline-sweep {
-  0% {
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.45;
-  }
-  85% {
-    opacity: 0.45;
-  }
-  100% {
-    transform: translateY(1000%);
-    opacity: 0;
-  }
-}
-
-.animate-scanline {
-  animation: scanline-sweep 8s linear infinite;
-}
-
-/* Seamless esports broadcast marquee ticker */
-@keyframes marquee-scroll {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  animation: marquee-scroll 34s linear infinite;
-}
-
-.animate-marquee:hover {
-  animation-play-state: paused;
-}
-
-/* Live pulsing beacon dot */
-@keyframes beacon-ring {
-  0% {
-    transform: scale(0.9);
-    opacity: 0.85;
-  }
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
-  }
-}
-
-.beacon-ring {
-  animation: beacon-ring 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-
-/* Progress bar heat-pulse sheen */
-@keyframes bar-sheen {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(220%);
-  }
-}
-
-.animate-bar-sheen {
-  animation: bar-sheen 2.8s ease-in-out infinite;
-}
-
-/* Ambient firelight breath */
-@keyframes fire-breath {
+/* Restrained status pulse for genuinely live/open indicators */
+@keyframes status-pulse {
   0%,
   100% {
-    opacity: 0.55;
-    transform: scale(1);
+    opacity: 1;
   }
   50% {
-    opacity: 0.9;
-    transform: scale(1.08);
+    opacity: 0.35;
   }
 }
 
-.animate-fire-breath {
-  animation: fire-breath 5.5s ease-in-out infinite;
+.animate-status-pulse {
+  animation: status-pulse 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

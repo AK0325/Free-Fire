@@ -34,10 +34,10 @@ export function OrganizerLoginModal({
       aria-labelledby="organizer-login-title"
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.94, y: 16 }}
+        initial={{ opacity: 0, scale: 0.97, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-        className="w-full max-w-md bg-[#121418] border border-orange-500/25 shadow-[0_24px_80px_rgba(0,0,0,0.75)] rounded-xl p-6 space-y-5"
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-md bg-[#111215] border border-[#262932] shadow-2xl rounded-md p-6 space-y-5"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -114,7 +114,7 @@ export function OrganizerLoginModal({
             type="button"
             disabled={authBusy}
             onClick={() => void onSignInOrganizer()}
-            className="btn-inferno w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-sm font-semibold text-white transition-all disabled:opacity-60"
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded bg-[#FF461F] hover:bg-[#E53A16] text-sm font-semibold text-white transition-colors disabled:opacity-60"
           >
             <LogIn className="w-4 h-4" />
             {authBusy ? 'Signing In...' : 'Sign In with Google as Organizer'}

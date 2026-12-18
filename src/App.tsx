@@ -1,20 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { AnimatePresence, motion, MotionConfig, useScroll, useTransform } from 'motion/react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {
   ArrowRight,
+  ArrowUpRight,
   Check,
   Copy,
-  Crosshair,
-  ExternalLink,
-  Flame,
   MessageCircle,
   Search,
-  ShieldCheck,
   Sparkles,
-  Trophy,
   X,
-  Zap,
 } from 'lucide-react';
 import {
   auth,
@@ -55,13 +50,14 @@ import { BracketScheduleView } from './components/BracketScheduleView';
 import { OrganizerLoginModal } from './components/OrganizerLoginModal';
 import {
   CountUpNumber,
-  EmberCanvas,
-  LiveBeacon,
-  LiveCountdownBadge,
-  TacticalTiltCard,
+  MatchCountdownClock,
+  ScrollProgressRule,
+  StatusDot,
 } from './components/InfernoEffects';
 
 type ModeFilter = 'All' | TournamentMode;
+
+const EASE_BROADCAST = [0.22, 1, 0.36, 1] as const;
 
 function AppContent() {
   const [authReady, setAuthReady] = useState(false);
@@ -88,13 +84,6 @@ function AppContent() {
   const [organizerLoginOpen, setOrganizerLoginOpen] = useState(false);
   const [seedingFromEmpty, setSeedingFromEmpty] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
-  const heroRef = useRef<HTMLElement | null>(null);
-  const { scrollYProgress: heroScrollProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  });
-  const heroParallaxY = useTransform(heroScrollProgress, [0, 1], ['0%', '10%']);
-  const heroParallaxScale = useTransform(heroScrollProgress, [0, 1], [1.04, 1.12]);
 
   const handleCopyPhone = (phone: string) => {
     navigator.clipboard.writeText(phone).catch(() => {});
@@ -157,7 +146,6 @@ function AppContent() {
     return unsub;
   }, [authReady, uid]);
 
-  // Keep selectedTournament synced with real-time slot updates
   const liveSelectedTournament = useMemo(() => {
     if (!selectedTournament) return null;
     return tournaments.find((t) => t.id === selectedTournament.id) ?? selectedTournament;
@@ -297,36 +285,12 @@ function AppContent() {
     .filter((t) => t.status === 'open')
     .reduce((sum, t) => sum + Math.max(0, t.maxSlots - t.registeredSlots), 0);
 
-  const firstOpenTournament = tournaments.find(
-    (t) => t.status === 'open' && t.registeredSlots < t.maxSlots && !myRegByTournamentId[t.id]
-  );
-
-  const nextUpcomingTournament = useMemo(() => {
-    const now = Date.now();
-    return (
-      tournaments.find(
-        (t) =>
-          (t.status === 'open' || t.status === 'full' || t.status === 'live') &&
-          new Date(t.scheduledAt).getTime() > now
-      ) ?? tournaments[0]
+  const featuredTournament = useMemo(() => {
+    const openNotMine = tournaments.find(
+      (t) => t.status === 'open' && t.registeredSlots < t.maxSlots && !myRegByTournamentId[t.id]
     );
-  }, [tournaments]);
-
-  const tickerItems = useMemo(() => {
-    const dynamic = tournaments
-      .filter((t) => t.status === 'open' || t.status === 'live')
-      .map(
-        (t) =>
-          `${t.title} · ${t.mode} · Prize ${formatInr(t.prizePool)} · ${Math.max(0, t.maxSlots - t.registeredSlots)} slots left`
-      );
-    const defaults = [
-      'INFERNO ARENA SEASON LIVE · FREE FIRE & FREE FIRE MAX',
-      '10-MIN PRE-MATCH CUSTOM ROOM ID & PASSWORD WHATSAPP DROP',
-      'MOBILE & TABLET ONLY · ZERO EMULATORS · FAIR-PLAY VERIFIED',
-      'INSTANT UPI PAYOUTS WITHIN 2 HOURS OF OFFICIAL MATCH RESULTS',
-    ];
-    return dynamic.length > 0 ? [...dynamic, ...defaults] : defaults;
-  }, [tournaments]);
+    return openNotMine ?? tournaments.find((t) => t.status === 'open' || t.status === 'live') ?? tournaments[0] ?? null;
+  }, [tournaments, myRegByTournamentId]);
 
   const jumpToModeFilter = (mode: ModeFilter) => {
     setModeFilter(mode);
@@ -335,7 +299,9 @@ function AppContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0C0E] text-[#F4F4F5] flex flex-col">
+    <div className="min-h-screen bg-[#09090B] text-[#F4F4F6] flex flex-col">
+      <ScrollProgressRule />
+
       <Navbar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -349,7 +315,7 @@ function AppContent() {
       {authNotice && (
         <div
           role="alert"
-          className="bg-[#171A21] border-b border-[#262B35] px-5 py-2.5 text-xs text-orange-300 flex items-center justify-center gap-3"
+          className="bg-[#14151A] border-b border-[#262933] px-5 py-2.5 text-xs text-amber-300 flex items-center justify-center gap-3"
         >
           <span>{authNotice}</span>
           <button
@@ -371,147 +337,226 @@ function AppContent() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.22 }}
+              transition={{ duration: 0.18 }}
             >
-              {/* Cinematic Parallax Hero with Rising Embers & Live Countdown HUD */}
-              <section
-                ref={heroRef}
-                className="relative border-b border-[#20232C] overflow-hidden"
-              >
-                <motion.div
-                  initial={{ scale: 1.09, opacity: 0.8 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ duration: 1.25, ease: [0.16, 1, 0.3, 1] }}
-                  style={{ y: heroParallaxY, scale: heroParallaxScale }}
-                  className="absolute inset-x-0 -top-20 -bottom-20 will-change-transform"
-                >
+              {/* Split Broadcast Hero — Editorial Left + Live Featured Match Ticket Right */}
+              <section className="relative border-b border-[#23252C] overflow-hidden bg-[#09090B]">
+                <div className="absolute inset-0">
                   <MediaImage
                     src={HERO_IMAGE}
-                    alt="Four-player Free Fire tactical squad ready for battle in Inferno Arena"
-                    fallbackLabel="Inferno Arena Squad"
-                    className="w-full h-full object-cover object-[72%_20%] sm:object-top"
+                    alt="Free Fire competitive squad lineup"
+                    fallbackLabel="Inferno Arena"
+                    className="w-full h-full object-cover object-[70%_18%] opacity-40"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#0B0C0E] via-[#0B0C0E]/82 to-[#0B0C0E]/20" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C0E] via-transparent to-black/45" />
-                </motion.div>
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#09090B] via-[#09090B]/88 to-[#09090B]/55" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-transparent to-[#09090B]/40" />
+                  <div className="absolute inset-0 bg-broadcast-grid" />
+                </div>
 
-                {/* Atmospheric Ember Particle Canvas + Tactical HUD Overlays */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-tactical-grid opacity-55"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -left-24 top-1/4 w-[460px] h-[460px] rounded-full bg-orange-600/20 blur-[110px] animate-fire-breath"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-0 bottom-0 w-[380px] h-[300px] rounded-full bg-amber-500/15 blur-[100px] animate-fire-breath"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-orange-500/12 via-orange-400/4 to-transparent animate-scanline"
-                />
-                <EmberCanvas count={48} className="z-[1]" />
+                <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-20 lg:py-24">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+                    {/* Left 7 Cols: Editorial Display Block */}
+                    <div className="lg:col-span-7 space-y-6">
+                      <motion.div
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.32, ease: EASE_BROADCAST }}
+                        className="inline-flex items-center gap-2.5 pl-3 border-l-2 border-[#FF461F]"
+                      >
+                        <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-300">
+                          India Circuit · Free Fire & Free Fire MAX
+                        </span>
+                      </motion.div>
 
-                <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-20 sm:py-28 lg:py-32">
-                  <div className="max-w-2xl space-y-6">
+                      <motion.h1
+                        initial={{ opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.38, delay: 0.05, ease: EASE_BROADCAST }}
+                        className="font-display text-5xl sm:text-6xl lg:text-[72px] font-bold uppercase tracking-tight text-white leading-[0.95]"
+                      >
+                        Competitive Free Fire
+                        <span className="block text-zinc-400">Custom Tournaments</span>
+                      </motion.h1>
+
+                      <motion.p
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.36, delay: 0.1, ease: EASE_BROADCAST }}
+                        className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-xl"
+                      >
+                        Verified UID rosters, real-time slot locking, UPI verification, and
+                        automated custom room ID delivery 10 minutes before match launch.
+                      </motion.p>
+
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.34, delay: 0.15, ease: EASE_BROADCAST }}
+                        className="flex flex-wrap items-center gap-3 pt-1"
+                      >
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => {
+                            if (
+                              featuredTournament &&
+                              featuredTournament.status === 'open' &&
+                              featuredTournament.registeredSlots < featuredTournament.maxSlots &&
+                              !myRegByTournamentId[featuredTournament.id]
+                            ) {
+                              void handleOpenRegistration(featuredTournament);
+                            } else {
+                              document
+                                .getElementById('tournament-board')
+                                ?.scrollIntoView({ behavior: 'smooth' });
+                            }
+                          }}
+                          className="inline-flex items-center gap-2 px-6 py-3 rounded bg-[#FF461F] hover:bg-[#E53A16] text-sm font-semibold text-white transition-colors whitespace-nowrap"
+                        >
+                          Register Next Match
+                          <ArrowRight className="w-4 h-4" />
+                        </motion.button>
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => setActiveTab('brackets')}
+                          className="px-5 py-3 rounded bg-[#14161B] hover:bg-[#1C1F26] border border-[#282B35] hover:border-[#3A3E4C] text-sm font-medium text-zinc-200 transition-colors whitespace-nowrap"
+                        >
+                          Brackets & Schedule
+                        </motion.button>
+                      </motion.div>
+                    </div>
+
+                    {/* Right 5 Cols: Featured Next Match Live Ticket */}
                     <motion.div
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
-                      className="flex flex-wrap items-center gap-3"
-                    >
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-500/15 border border-orange-500/35 text-[11px] font-semibold uppercase tracking-wider text-orange-300">
-                        <Flame className="w-3.5 h-3.5 text-orange-400" />
-                        Free Fire & Free Fire MAX
-                      </span>
-                      <LiveCountdownBadge
-                        scheduledAt={nextUpcomingTournament?.scheduledAt}
-                        label={nextUpcomingTournament?.title}
-                      />
-                    </motion.div>
-
-                    <motion.h1
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.48, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                      className="font-display text-5xl sm:text-6xl lg:text-[74px] font-bold tracking-tight text-white leading-[0.98] drop-shadow-[0_6px_28px_rgba(0,0,0,0.65)]"
-                    >
-                      INFERNO ARENA{' '}
-                      <span className="text-inferno-gradient block sm:inline">TOURNAMENTS</span>
-                    </motion.h1>
-
-                    <motion.p
                       initial={{ opacity: 0, y: 16 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.46, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                      className="text-base sm:text-lg text-zinc-300 leading-relaxed max-w-xl"
+                      transition={{ duration: 0.42, delay: 0.12, ease: EASE_BROADCAST }}
+                      className="lg:col-span-5"
                     >
-                      Skip manual Google Forms and spreadsheets. Lock verified Free Fire UIDs,
-                      track live slot drops, confirm UPI entries, and unlock Custom Room IDs 10
-                      minutes before launch.
-                    </motion.p>
+                      {featuredTournament ? (
+                        <div className="rounded-md bg-[#111215]/95 backdrop-blur-md border border-[#262932] overflow-hidden">
+                          {/* Ticket Header */}
+                          <div className="px-5 py-3 bg-[#15171C] border-b border-[#23252C] flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-300">
+                              <StatusDot
+                                tone={featuredTournament.status === 'live' ? 'live' : 'open'}
+                                pulse
+                              />
+                              Featured Lobby
+                            </span>
+                            <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+                              {featuredTournament.mode} · {featuredTournament.mapName}
+                            </span>
+                          </div>
 
-                    <motion.div
-                      initial={{ opacity: 0, y: 16 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.46, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                      className="flex flex-wrap items-center gap-4 pt-2"
-                    >
-                      <motion.button
-                        type="button"
-                        whileHover={{ y: -2, scale: 1.01 }}
-                        whileTap={{ scale: 0.97 }}
-                        onClick={() => {
-                          if (firstOpenTournament) {
-                            void handleOpenRegistration(firstOpenTournament);
-                          } else {
-                            document
-                              .getElementById('tournament-board')
-                              ?.scrollIntoView({ behavior: 'smooth' });
-                          }
-                        }}
-                        className="btn-inferno inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-gradient-to-r from-orange-500 via-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-sm font-semibold text-white transition-all whitespace-nowrap shadow-[0_0_32px_rgba(249,115,22,0.4)]"
-                      >
-                        <Zap className="w-4 h-4 fill-white/30" />
-                        Register for Next Match
-                        <ArrowRight className="w-4 h-4" />
-                      </motion.button>
-                      <motion.button
-                        type="button"
-                        whileHover={{ y: -2 }}
-                        whileTap={{ scale: 0.97 }}
-                        onClick={() => setActiveTab('brackets')}
-                        className="px-5 py-3.5 rounded-lg bg-[#14171D]/85 hover:bg-[#1E222B] border border-[#2D323E] hover:border-orange-500/45 backdrop-blur-md text-sm font-medium text-zinc-100 transition-colors whitespace-nowrap"
-                      >
-                        View Brackets & Schedule
-                      </motion.button>
+                          {/* Ticket Body */}
+                          <div className="p-5 space-y-5">
+                            <div>
+                              <p className="font-mono text-[11px] text-zinc-500 uppercase tracking-wider mb-1">
+                                {featuredTournament.gameVersion} ·{' '}
+                                {formatScheduleDate(featuredTournament.scheduledAt)}
+                              </p>
+                              <h2 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight text-white leading-tight">
+                                {featuredTournament.title}
+                              </h2>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div>
+                                <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
+                                  Lobby Launch In
+                                </p>
+                                <MatchCountdownClock scheduledAt={featuredTournament.scheduledAt} />
+                              </div>
+                            </div>
+
+                            {/* Compact Architectural Spec Grid */}
+                            <div className="grid grid-cols-3 border-t border-b border-[#202229] divide-x divide-[#202229] py-3">
+                              <div className="pr-3">
+                                <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                                  Prize Pool
+                                </p>
+                                <p className="font-mono tabular-nums text-base font-semibold text-white mt-0.5">
+                                  {formatInr(featuredTournament.prizePool)}
+                                </p>
+                              </div>
+                              <div className="px-3">
+                                <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                                  Entry Fee
+                                </p>
+                                <p className="font-mono tabular-nums text-base font-semibold text-[#FF461F] mt-0.5">
+                                  {formatInr(featuredTournament.entryFee)}
+                                </p>
+                              </div>
+                              <div className="pl-3">
+                                <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                                  Slots
+                                </p>
+                                <p className="font-mono tabular-nums text-base font-semibold text-zinc-200 mt-0.5">
+                                  {featuredTournament.registeredSlots}/{featuredTournament.maxSlots}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2.5">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedTournament(featuredTournament)}
+                                className="flex-1 py-2.5 px-3 rounded bg-[#181A20] hover:bg-[#22252E] border border-[#282B35] text-xs font-medium text-zinc-200 transition-colors"
+                              >
+                                Inspect Roster
+                              </button>
+                              {myRegByTournamentId[featuredTournament.id] ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveTab('entries')}
+                                  className="flex-1 py-2.5 px-3 rounded bg-emerald-500/15 hover:bg-emerald-500/20 border border-emerald-500/35 text-xs font-semibold text-emerald-400 transition-colors"
+                                >
+                                  View My Slot
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={
+                                    featuredTournament.status !== 'open' ||
+                                    featuredTournament.registeredSlots >=
+                                      featuredTournament.maxSlots
+                                  }
+                                  onClick={() => void handleOpenRegistration(featuredTournament)}
+                                  className="flex-1 py-2.5 px-3 rounded bg-white hover:bg-zinc-200 text-xs font-semibold text-[#09090B] transition-colors disabled:bg-[#22252E] disabled:text-zinc-500 disabled:cursor-not-allowed"
+                                >
+                                  Claim Slot
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="rounded-md bg-[#111215]/90 border border-[#23252C] p-6 space-y-2">
+                          <p className="font-mono text-[11px] uppercase tracking-widest text-zinc-500">
+                            Match Schedule
+                          </p>
+                          <p className="font-display text-2xl font-bold text-white uppercase">
+                            Lobbies Updating Live
+                          </p>
+                          <p className="text-xs text-zinc-400 leading-relaxed">
+                            Upcoming Free Fire Squad, Duo, Solo, and Clash Squad lobbies sync here
+                            automatically as soon as published.
+                          </p>
+                        </div>
+                      )}
                     </motion.div>
                   </div>
                 </div>
               </section>
 
-              {/* Live Esports Broadcast Ticker */}
-              <div className="border-b border-[#20232C] bg-[#0D0F14] overflow-hidden py-2.5 select-none">
-                <div className="animate-marquee flex items-center gap-10 text-xs font-mono uppercase tracking-wider text-zinc-400">
-                  {[...tickerItems, ...tickerItems].map((item, idx) => (
-                    <span key={`${item}-${idx}`} className="inline-flex items-center gap-3 shrink-0">
-                      <span className="w-1.5 h-1.5 rounded-full bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.9)]" />
-                      <span className={idx % 2 === 0 ? 'text-zinc-200' : 'text-orange-300/90'}>
-                        {item}
-                      </span>
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Animated 4-Column Live Telemetry Strip */}
-              <section className="border-b border-[#20232C] bg-[#0F1115] relative overflow-hidden">
-                <div className="max-w-7xl mx-auto px-5 sm:px-8 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#20232C]">
+              {/* 4-Column Architectural Telemetry Strip */}
+              <section className="border-b border-[#23252C] bg-[#0D0E12]">
+                <div className="max-w-7xl mx-auto px-5 sm:px-8 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#202229]">
                   {[
                     {
-                      label: 'Open Tournaments',
+                      label: 'Open Lobbies',
                       node: <CountUpNumber value={openTournamentsCount} />,
                       valueClass: 'text-white',
                       cellClass: 'py-5 pr-4 lg:px-6 lg:first:pl-0',
@@ -519,7 +564,7 @@ function AppContent() {
                     {
                       label: 'Active Prize Pool',
                       node: <CountUpNumber value={totalPrizePool} prefix="₹" formatIndian />,
-                      valueClass: 'text-orange-400 drop-shadow-[0_0_16px_rgba(249,115,22,0.3)]',
+                      valueClass: 'text-white',
                       cellClass: 'py-5 pl-4 lg:px-6',
                     },
                     {
@@ -532,746 +577,660 @@ function AppContent() {
                       label: 'Room Delivery',
                       node: (
                         <span className="inline-flex items-center gap-2">
-                          <LiveBeacon color="emerald" />
-                          10m Pre-Match
+                          <StatusDot tone="open" />
+                          T-10 Min Auto
                         </span>
                       ),
-                      valueClass: 'text-zinc-100',
+                      valueClass: 'text-zinc-200',
                       cellClass: 'py-5 pl-4 lg:px-6 lg:last:pr-0',
                     },
-                  ].map((metric, idx) => (
-                    <motion.div
-                      key={metric.label}
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        duration: 0.35,
-                        delay: 0.2 + idx * 0.06,
-                        ease: [0.16, 1, 0.3, 1],
-                      }}
-                      className={`group relative transition-colors hover:bg-white/[0.015] ${metric.cellClass}`}
-                    >
-                      <p className="text-xs text-zinc-400 mb-1 uppercase tracking-wider font-mono text-[11px]">
+                  ].map((metric) => (
+                    <div key={metric.label} className={metric.cellClass}>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500 mb-1.5">
                         {metric.label}
                       </p>
                       <p
-                        className={`font-mono tabular-nums text-2xl sm:text-3xl font-semibold ${metric.valueClass}`}
+                        className={`font-mono tabular-nums text-xl sm:text-2xl font-semibold ${metric.valueClass}`}
                       >
                         {metric.node}
                       </p>
-                    </motion.div>
+                    </div>
                   ))}
                 </div>
               </section>
 
-            {/* Tournament Board Section */}
-            <section id="tournament-board" className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-8">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
-                <div>
-                  <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
-                    Upcoming Free Fire Tournaments
-                  </h2>
-                  <p className="text-sm text-zinc-400 mt-1">
-                    Select any tournament to inspect full match rules, view the registered roster,
-                    or claim a slot.
-                  </p>
-                </div>
-
-                {/* Search + Segmented Mode Filter */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                  <div className="relative">
-                    <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search map or tournament..."
-                      className="w-full sm:w-56 pl-9 pr-3 py-2 rounded-lg bg-[#121418] border border-[#242832] focus:border-orange-500 focus:outline-none text-xs text-white placeholder:text-zinc-500"
-                    />
-                  </div>
-
-                  <div
-                    className="flex items-center gap-1 p-1 bg-[#14171D] border border-[#242832] rounded-lg overflow-x-auto"
-                    role="tablist"
-                    aria-label="Filter tournaments by format"
-                  >
-                    {(['All', 'Squad', 'Clash Squad 4v4', 'Duo', 'Solo'] as ModeFilter[]).map(
-                      (modeOpt) => {
-                        const selected = modeFilter === modeOpt;
-                        return (
-                          <button
-                            key={modeOpt}
-                            type="button"
-                            role="tab"
-                            aria-selected={selected}
-                            onClick={() => setModeFilter(modeOpt)}
-                            className={`relative px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                              selected ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
-                            }`}
-                          >
-                            {selected && (
-                              <motion.span
-                                layoutId="mode-filter-active"
-                                transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                                className="absolute inset-0 rounded-md bg-gradient-to-r from-orange-500/25 to-amber-500/20 border border-orange-500/45"
-                              />
-                            )}
-                            <span className="relative z-10">
-                              {modeOpt === 'Clash Squad 4v4' ? 'Clash Squad' : modeOpt}
-                            </span>
-                          </button>
-                        );
-                      }
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {tournamentsError && (
-                <div
-                  role="alert"
-                  className="px-4 py-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300"
-                >
-                  Unable to load tournaments: {tournamentsError}
-                </div>
-              )}
-
-              {loadingTournaments ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {[1, 2, 3].map((n) => (
-                    <div
-                      key={n}
-                      className="h-96 rounded-xl bg-[#121418] border border-[#22252E] animate-pulse"
-                    />
-                  ))}
-                </div>
-              ) : filteredTournaments.length === 0 ? (
-                <div className="bg-[#121418] border border-[#242832] rounded-xl p-12 text-center max-w-2xl mx-auto">
-                  <h3 className="font-display text-2xl font-bold text-white mb-2">
-                    {tournaments.length === 0
-                      ? 'No Tournaments Scheduled Yet'
-                      : 'No Matches Match Your Filter'}
-                  </h3>
-                  <p className="text-sm text-zinc-400 leading-relaxed mb-6">
-                    {tournaments.length === 0
-                      ? isAdmin
-                        ? 'Load 4 ready-to-play Free Fire tournament schedules into Firestore or create your own custom lobby from the Organizer Console.'
-                        : 'Upcoming Free Fire Squad, Duo, Solo, and Clash Squad tournaments will appear here as soon as the organizer publishes them.'
-                      : 'Try switching back to All formats or clearing your search term.'}
-                  </p>
-                  {tournaments.length === 0 && isAdmin ? (
-                    <div className="flex flex-wrap items-center justify-center gap-3">
-                      <button
-                        type="button"
-                        onClick={handleSeedFromEmpty}
-                        disabled={seedingFromEmpty}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-sm font-semibold text-white transition-colors disabled:opacity-60"
-                      >
-                        <Sparkles className="w-4 h-4" />
-                        {seedingFromEmpty ? 'Publishing...' : 'Load 4 Sample Tournaments'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('organizer')}
-                        className="px-5 py-2.5 rounded-lg bg-[#1D212B] hover:bg-[#272C39] text-sm font-medium text-zinc-100 transition-colors"
-                      >
-                        Open Organizer Console
-                      </button>
-                    </div>
-                  ) : tournaments.length === 0 && !user ? (
-                    <div className="flex flex-wrap items-center justify-center gap-3">
-                      <button
-                        type="button"
-                        onClick={handleSignIn}
-                        className="px-5 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-sm font-semibold text-white transition-colors"
-                      >
-                        Sign In as Player
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setOrganizerLoginOpen(true)}
-                        className="px-5 py-2.5 rounded-lg bg-[#1D212B] hover:bg-[#272C39] text-sm font-medium text-zinc-100 transition-colors"
-                      >
-                        Organizer Login
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setModeFilter('All');
-                        setSearchQuery('');
-                      }}
-                      className="px-5 py-2.5 rounded-lg bg-[#1D212B] hover:bg-[#272C39] text-sm font-medium text-white transition-colors"
-                    >
-                      Reset Filters
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {filteredTournaments.map((t, cardIndex) => {
-                    const myReg = myRegByTournamentId[t.id] ?? null;
-                    const fillPercent = Math.min(
-                      100,
-                      Math.round((t.registeredSlots / Math.max(1, t.maxSlots)) * 100)
-                    );
-                    const isOpen = t.status === 'open' && t.registeredSlots < t.maxSlots;
-                    const statusText = myReg
-                      ? myReg.status === 'confirmed'
-                        ? `Confirmed · Slot #${myReg.slotNumber}`
-                        : myReg.status === 'pending'
-                          ? `Pending UTR · Slot #${myReg.slotNumber}`
-                          : myReg.status === 'rejected'
-                            ? 'Entry Rejected'
-                            : 'Withdrawn'
-                      : t.status === 'open'
-                        ? 'Open'
-                        : t.status === 'full'
-                          ? 'Full'
-                          : t.status === 'live'
-                            ? 'Live Now'
-                            : t.status === 'completed'
-                              ? 'Completed'
-                              : 'Cancelled';
-
-                    return (
-                      <TacticalTiltCard
-                        key={t.id}
-                        delay={Math.min(cardIndex * 0.06, 0.24)}
-                        className="hud-corners bg-[#121418] border border-[#242832] hover:border-orange-500/55 hover:shadow-[0_14px_40px_rgba(249,115,22,0.14)] rounded-xl flex flex-col"
-                      >
-                        {/* 16:10 Map Artwork with Live HUD Overlay */}
-                        <div
-                          onClick={() => setSelectedTournament(t)}
-                          className="relative aspect-[16/10] overflow-hidden bg-[#0D0F13] cursor-pointer"
-                        >
-                          <MediaImage
-                            src={MAP_IMAGES[t.mapImageKey]}
-                            alt={`${t.title} — ${t.mapName}`}
-                            fallbackLabel={t.mapName}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#121418] via-[#121418]/30 to-black/25" />
-                          <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/65 backdrop-blur-md border border-white/10 text-[11px] font-mono text-zinc-200">
-                            <span>{t.gameVersion}</span>
-                          </div>
-                          <div className="absolute bottom-3 left-5 right-5 flex items-center justify-between text-xs">
-                            <span className="text-zinc-100 font-semibold drop-shadow">
-                              {t.mode} · {t.mapName}
-                            </span>
-                            <span
-                              className={`inline-flex items-center gap-1.5 font-semibold px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md border border-white/10 ${
-                                myReg
-                                  ? myReg.status === 'confirmed'
-                                    ? 'text-emerald-400'
-                                    : myReg.status === 'rejected'
-                                      ? 'text-rose-400'
-                                      : myReg.status === 'cancelled'
-                                        ? 'text-zinc-400'
-                                        : 'text-amber-400'
-                                  : isOpen
-                                    ? 'text-emerald-400'
-                                    : t.status === 'live'
-                                      ? 'text-orange-400'
-                                      : 'text-zinc-400'
-                              }`}
-                            >
-                              {(isOpen || t.status === 'live') && !myReg && (
-                                <LiveBeacon color={t.status === 'live' ? 'orange' : 'emerald'} />
-                              )}
-                              {statusText}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Card Body */}
-                        <div className="relative z-20 p-5 flex-1 flex flex-col">
-                          <p className="text-xs text-zinc-400 mb-1.5 font-mono tabular-nums">
-                            {formatScheduleDate(t.scheduledAt)} · {t.perspective}
-                          </p>
-                          <h3
-                            onClick={() => setSelectedTournament(t)}
-                            className="font-display text-2xl font-bold text-white group-hover:text-orange-400 transition-colors leading-tight cursor-pointer mb-4"
-                          >
-                            {t.title}
-                          </h3>
-
-                          {/* Metrics Row — unboxed, tabular */}
-                          <div className="grid grid-cols-3 gap-2 py-3.5 border-t border-b border-[#1E222B] mb-4">
-                            <div>
-                              <p className="text-[11px] text-zinc-500">Prize Pool</p>
-                              <p className="font-mono tabular-nums text-sm font-semibold text-white mt-0.5">
-                                {formatInr(t.prizePool)}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[11px] text-zinc-500">Entry Fee</p>
-                              <p className="font-mono tabular-nums text-sm font-semibold text-orange-400 mt-0.5">
-                                {formatInr(t.entryFee)}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[11px] text-zinc-500">Per Kill</p>
-                              <p className="font-mono tabular-nums text-sm font-semibold text-zinc-200 mt-0.5">
-                                {t.perKillReward > 0 ? formatInr(t.perKillReward) : '—'}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Glowing Slot Progress Bar */}
-                          <div className="mb-5">
-                            <div className="flex items-center justify-between text-xs mb-1.5">
-                              <span className="text-zinc-400">
-                                {Math.max(0, t.maxSlots - t.registeredSlots)} slots left
-                              </span>
-                              <span className="font-mono tabular-nums text-zinc-200">
-                                {t.registeredSlots} / {t.maxSlots}
-                              </span>
-                            </div>
-                            <div className="relative h-2 w-full rounded-full bg-[#1B1F29] overflow-hidden">
-                              <motion.div
-                                initial={{ scaleX: 0 }}
-                                animate={{ scaleX: Math.max(0.03, fillPercent / 100) }}
-                                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                                className={`relative h-full w-full origin-left rounded-full overflow-hidden ${
-                                  fillPercent >= 100
-                                    ? 'bg-zinc-500'
-                                    : 'bg-gradient-to-r from-orange-600 via-orange-400 to-amber-300 shadow-[0_0_12px_rgba(249,115,22,0.65)]'
-                                }`}
-                              >
-                                {fillPercent > 0 && fillPercent < 100 && (
-                                  <span
-                                    aria-hidden="true"
-                                    className="animate-bar-sheen absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"
-                                  />
-                                )}
-                              </motion.div>
-                            </div>
-                          </div>
-
-                          {/* Card Actions */}
-                          <div className="mt-auto flex items-center gap-2.5">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedTournament(t)}
-                              className="flex-1 py-2.5 px-3 rounded-lg bg-[#1A1D25] hover:bg-[#232833] border border-[#272C38] text-xs font-medium text-zinc-200 transition-colors whitespace-nowrap"
-                            >
-                              Details & Roster
-                            </button>
-                            {myReg ? (
-                              <button
-                                type="button"
-                                onClick={() => setActiveTab('entries')}
-                                className="flex-1 py-2.5 px-3 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-semibold text-emerald-300 transition-colors whitespace-nowrap"
-                              >
-                                View My Slot
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={!isOpen}
-                                onClick={() => void handleOpenRegistration(t)}
-                                className="btn-inferno flex-1 py-2.5 px-3 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-xs font-semibold text-white shadow-[0_4px_16px_rgba(249,115,22,0.28)] transition-all whitespace-nowrap disabled:bg-none disabled:bg-[#222630] disabled:text-zinc-500 disabled:shadow-none disabled:cursor-not-allowed"
-                              >
-                                {isOpen ? 'Register Now' : 'Closed'}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </TacticalTiltCard>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-
-            {/* Cinematic Esports Arena, Combat Roles & Arsenal Visual Showcase */}
-            <section className="relative border-t border-[#20232C] bg-[#0B0D11] overflow-hidden py-16">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-tactical-grid opacity-45"
-              />
-              <div className="relative max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              {/* Tournament Board Section */}
+              <section
+                id="tournament-board"
+                className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-8"
+              >
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-6 border-b border-[#1E2027]">
                   <div>
-                    <p className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-orange-400 mb-2">
-                      <Crosshair className="w-3.5 h-3.5" />
-                      Competitive Circuit Experience
+                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#FF461F] mb-1.5">
+                      Live Schedule
                     </p>
-                    <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white">
-                      BUILT FOR <span className="text-inferno-gradient">REAL SQUAD GRIND</span>
+                    <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight text-white">
+                      Upcoming Tournaments
                     </h2>
                   </div>
-                  <p className="text-sm text-zinc-400 max-w-md">
-                    Every lobby runs on strict mobile-only custom rooms with verified rosters, live
-                    brackets, and automated 10-minute WhatsApp room drops.
-                  </p>
-                </div>
 
-                {/* Top Grid: Live LAN Stage + 2 Operator Role Cards */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                  {/* Esports Stage Feature Card (6 cols) */}
-                  <TacticalTiltCard className="lg:col-span-6 hud-corners rounded-2xl border border-[#242832] hover:border-orange-500/50 bg-[#121418] flex flex-col justify-between min-h-[380px]">
-                    <div className="absolute inset-0">
-                      <MediaImage
-                        src={SHOWCASE_BANNERS.arenaStage}
-                        alt="Packed Inferno Arena esports LAN stage under amber spotlights"
-                        fallbackLabel="Inferno Arena Stage"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                  {/* Search + Segmented Format Filter */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search map or lobby..."
+                        className="w-full sm:w-56 pl-9 pr-3 py-2 rounded bg-[#111215] border border-[#23252C] focus:border-zinc-400 focus:outline-none text-xs text-white placeholder:text-zinc-500 transition-colors"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C0E] via-[#0B0C0E]/68 to-black/25" />
-                      <EmberCanvas count={22} />
                     </div>
 
-                    <div className="relative z-20 p-6 sm:p-7 flex flex-col justify-between h-full gap-8">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md border border-orange-500/35 text-[11px] font-mono uppercase tracking-wider text-orange-300">
-                          <LiveBeacon color="orange" />
-                          Tournament Protocol
-                        </span>
-                        <Trophy className="w-5 h-5 text-amber-400" />
+                    <div
+                      className="flex items-center gap-1 p-1 bg-[#111215] border border-[#23252C] rounded overflow-x-auto"
+                      role="tablist"
+                      aria-label="Filter tournaments by format"
+                    >
+                      {(['All', 'Squad', 'Clash Squad 4v4', 'Duo', 'Solo'] as ModeFilter[]).map(
+                        (modeOpt) => {
+                          const selected = modeFilter === modeOpt;
+                          return (
+                            <button
+                              key={modeOpt}
+                              type="button"
+                              role="tab"
+                              aria-selected={selected}
+                              onClick={() => setModeFilter(modeOpt)}
+                              className={`relative px-3 py-1.5 rounded-sm text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                                selected ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
+                              }`}
+                            >
+                              {selected && (
+                                <motion.span
+                                  layoutId="mode-filter-active"
+                                  transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                                  className="absolute inset-0 rounded-sm bg-[#22252E]"
+                                />
+                              )}
+                              <span className="relative z-10">
+                                {modeOpt === 'Clash Squad 4v4' ? 'Clash Squad' : modeOpt}
+                              </span>
+                            </button>
+                          );
+                        }
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {tournamentsError && (
+                  <div
+                    role="alert"
+                    className="px-4 py-3 rounded bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300"
+                  >
+                    Unable to load tournaments: {tournamentsError}
+                  </div>
+                )}
+
+                {loadingTournaments ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {[1, 2, 3].map((n) => (
+                      <div
+                        key={n}
+                        className="h-96 rounded-md bg-[#111215] border border-[#23252C] animate-pulse"
+                      />
+                    ))}
+                  </div>
+                ) : filteredTournaments.length === 0 ? (
+                  <div className="bg-[#111215] border border-[#23252C] rounded-md p-12 text-center max-w-2xl mx-auto">
+                    <h3 className="font-display text-2xl font-bold uppercase text-white mb-2">
+                      {tournaments.length === 0
+                        ? 'No Tournaments Scheduled Yet'
+                        : 'No Matches Match Your Filter'}
+                    </h3>
+                    <p className="text-sm text-zinc-400 leading-relaxed mb-6">
+                      {tournaments.length === 0
+                        ? isAdmin
+                          ? 'Load 4 ready-to-play Free Fire tournament schedules into Firestore or create your own custom lobby from the Organizer Console.'
+                          : 'Upcoming Free Fire Squad, Duo, Solo, and Clash Squad tournaments will appear here as soon as the organizer publishes them.'
+                        : 'Try switching back to All formats or clearing your search term.'}
+                    </p>
+                    {tournaments.length === 0 && isAdmin ? (
+                      <div className="flex flex-wrap items-center justify-center gap-3">
+                        <button
+                          type="button"
+                          onClick={handleSeedFromEmpty}
+                          disabled={seedingFromEmpty}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-[#FF461F] hover:bg-[#E53A16] text-sm font-semibold text-white transition-colors disabled:opacity-60"
+                        >
+                          <Sparkles className="w-4 h-4" />
+                          {seedingFromEmpty ? 'Publishing...' : 'Load 4 Sample Tournaments'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('organizer')}
+                          className="px-5 py-2.5 rounded bg-[#1A1C22] hover:bg-[#23262F] text-sm font-medium text-zinc-100 transition-colors"
+                        >
+                          Open Organizer Console
+                        </button>
+                      </div>
+                    ) : tournaments.length === 0 && !user ? (
+                      <div className="flex flex-wrap items-center justify-center gap-3">
+                        <button
+                          type="button"
+                          onClick={handleSignIn}
+                          className="px-5 py-2.5 rounded bg-[#FF461F] hover:bg-[#E53A16] text-sm font-semibold text-white transition-colors"
+                        >
+                          Sign In as Player
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setOrganizerLoginOpen(true)}
+                          className="px-5 py-2.5 rounded bg-[#1A1C22] hover:bg-[#23262F] text-sm font-medium text-zinc-100 transition-colors"
+                        >
+                          Organizer Login
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setModeFilter('All');
+                          setSearchQuery('');
+                        }}
+                        className="px-5 py-2.5 rounded bg-[#1A1C22] hover:bg-[#23262F] text-sm font-medium text-white transition-colors"
+                      >
+                        Reset Filters
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {filteredTournaments.map((t, cardIndex) => {
+                      const myReg = myRegByTournamentId[t.id] ?? null;
+                      const fillPercent = Math.min(
+                        100,
+                        Math.round((t.registeredSlots / Math.max(1, t.maxSlots)) * 100)
+                      );
+                      const isOpen = t.status === 'open' && t.registeredSlots < t.maxSlots;
+                      const statusText = myReg
+                        ? myReg.status === 'confirmed'
+                          ? `Confirmed · #${myReg.slotNumber}`
+                          : myReg.status === 'pending'
+                            ? `Pending UTR · #${myReg.slotNumber}`
+                            : myReg.status === 'rejected'
+                              ? 'Rejected'
+                              : 'Withdrawn'
+                        : t.status === 'open'
+                          ? 'Open'
+                          : t.status === 'full'
+                            ? 'Full'
+                            : t.status === 'live'
+                              ? 'Live'
+                              : t.status === 'completed'
+                                ? 'Completed'
+                                : 'Cancelled';
+
+                      return (
+                        <motion.article
+                          key={t.id}
+                          layout
+                          initial={{ opacity: 0, y: 12 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={{ once: true, amount: 0.1 }}
+                          transition={{
+                            duration: 0.28,
+                            delay: Math.min(cardIndex * 0.04, 0.16),
+                            ease: EASE_BROADCAST,
+                          }}
+                          className="group bg-[#111215] border border-[#23252C] hover:border-[#393D4A] rounded-md overflow-hidden flex flex-col transition-colors duration-200"
+                        >
+                          {/* 16:9 Map Header */}
+                          <div
+                            onClick={() => setSelectedTournament(t)}
+                            className="relative aspect-[16/9] overflow-hidden bg-[#0C0D10] cursor-pointer"
+                          >
+                            <MediaImage
+                              src={MAP_IMAGES[t.mapImageKey]}
+                              alt={`${t.title} — ${t.mapName}`}
+                              fallbackLabel={t.mapName}
+                              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#111215] via-[#111215]/25 to-black/30" />
+
+                            <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                              <span className="px-2 py-0.5 rounded-sm bg-[#09090B]/85 border border-white/10 font-mono text-[10px] uppercase tracking-wider text-zinc-200">
+                                {t.mode} · {t.mapName}
+                              </span>
+                              <span
+                                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-[#09090B]/85 border border-white/10 font-mono text-[10px] uppercase tracking-wider font-medium ${
+                                  myReg
+                                    ? myReg.status === 'confirmed'
+                                      ? 'text-emerald-400'
+                                      : myReg.status === 'rejected'
+                                        ? 'text-rose-400'
+                                        : myReg.status === 'cancelled'
+                                          ? 'text-zinc-400'
+                                          : 'text-amber-400'
+                                    : isOpen
+                                      ? 'text-emerald-400'
+                                      : t.status === 'live'
+                                        ? 'text-[#FF461F]'
+                                        : 'text-zinc-400'
+                                }`}
+                              >
+                                {(isOpen || t.status === 'live') && !myReg && (
+                                  <StatusDot
+                                    tone={t.status === 'live' ? 'live' : 'open'}
+                                    pulse={t.status === 'live'}
+                                  />
+                                )}
+                                {statusText}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Card Body */}
+                          <div className="p-5 flex-1 flex flex-col">
+                            <p className="font-mono tabular-nums text-[11px] uppercase tracking-wider text-zinc-500 mb-1">
+                              {t.gameVersion} · {formatScheduleDate(t.scheduledAt)}
+                            </p>
+                            <h3
+                              onClick={() => setSelectedTournament(t)}
+                              className="font-display text-2xl font-bold uppercase tracking-tight text-white group-hover:text-zinc-200 transition-colors leading-tight cursor-pointer mb-4"
+                            >
+                              {t.title}
+                            </h3>
+
+                            {/* Hairline Metrics Grid */}
+                            <div className="grid grid-cols-3 border-t border-b border-[#1E2027] divide-x divide-[#1E2027] py-3 mb-4">
+                              <div className="pr-2">
+                                <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                                  Prize Pool
+                                </p>
+                                <p className="font-mono tabular-nums text-sm font-semibold text-white mt-0.5">
+                                  {formatInr(t.prizePool)}
+                                </p>
+                              </div>
+                              <div className="px-2.5">
+                                <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                                  Entry Fee
+                                </p>
+                                <p className="font-mono tabular-nums text-sm font-semibold text-[#FF461F] mt-0.5">
+                                  {formatInr(t.entryFee)}
+                                </p>
+                              </div>
+                              <div className="pl-2.5">
+                                <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                                  Per Kill
+                                </p>
+                                <p className="font-mono tabular-nums text-sm font-semibold text-zinc-300 mt-0.5">
+                                  {t.perKillReward > 0 ? formatInr(t.perKillReward) : '—'}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Razor-Sharp Slot Bar */}
+                            <div className="mb-5">
+                              <div className="flex items-center justify-between text-xs mb-1.5">
+                                <span className="text-zinc-400">
+                                  {Math.max(0, t.maxSlots - t.registeredSlots)} slots remaining
+                                </span>
+                                <span className="font-mono tabular-nums text-zinc-300">
+                                  {t.registeredSlots}/{t.maxSlots}
+                                </span>
+                              </div>
+                              <div className="h-[3px] w-full bg-[#22242B] overflow-hidden">
+                                <motion.div
+                                  initial={{ scaleX: 0 }}
+                                  animate={{ scaleX: fillPercent / 100 }}
+                                  transition={{ duration: 0.45, ease: EASE_BROADCAST }}
+                                  className={`h-full w-full origin-left ${
+                                    fillPercent >= 100 ? 'bg-zinc-500' : 'bg-[#FF461F]'
+                                  }`}
+                                />
+                              </div>
+                            </div>
+
+                            {/* Split Action Row */}
+                            <div className="mt-auto flex items-center gap-2.5">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedTournament(t)}
+                                className="flex-1 py-2.5 px-3 rounded bg-[#17191E] hover:bg-[#20232B] border border-[#262932] text-xs font-medium text-zinc-200 transition-colors whitespace-nowrap"
+                              >
+                                Details & Roster
+                              </button>
+                              {myReg ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveTab('entries')}
+                                  className="flex-1 py-2.5 px-3 rounded bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/35 text-xs font-semibold text-emerald-400 transition-colors whitespace-nowrap"
+                                >
+                                  View My Slot
+                                </button>
+                              ) : (
+                                <motion.button
+                                  type="button"
+                                  whileTap={{ scale: 0.98 }}
+                                  disabled={!isOpen}
+                                  onClick={() => void handleOpenRegistration(t)}
+                                  className="flex-1 py-2.5 px-3 rounded bg-[#FF461F] hover:bg-[#E53A16] text-xs font-semibold text-white transition-colors whitespace-nowrap disabled:bg-[#1E2027] disabled:text-zinc-500 disabled:cursor-not-allowed"
+                                >
+                                  {isOpen ? 'Register' : 'Closed'}
+                                </motion.button>
+                              )}
+                            </div>
+                          </div>
+                        </motion.article>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              {/* Editorial Circuit Formats & Fair-Play Standards */}
+              <section className="border-t border-[#23252C] bg-[#0D0E12] py-14">
+                <div className="max-w-7xl mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  {/* Left 6 Cols: Format Directory Cards */}
+                  <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <button
+                      type="button"
+                      onClick={() => jumpToModeFilter('Clash Squad 4v4')}
+                      className="group relative text-left rounded-md border border-[#23252C] hover:border-[#3A3E4C] overflow-hidden bg-[#111215] min-h-[290px] flex flex-col justify-end transition-colors"
+                    >
+                      <div className="absolute inset-0">
+                        <MediaImage
+                          src={SHOWCASE_BANNERS.charRusher}
+                          alt="Clash Squad 4v4 format"
+                          fallbackLabel="Clash Squad"
+                          className="w-full h-full object-cover object-top opacity-75 group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/55 to-transparent" />
+                      </div>
+                      <div className="relative z-10 p-5 space-y-1.5">
+                        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FF461F]">
+                          Format 01 · Elimination
+                        </p>
+                        <h3 className="font-display text-2xl font-bold uppercase text-white flex items-center justify-between gap-2">
+                          Clash Squad 4v4
+                          <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-white transition-colors" />
+                        </h3>
+                        <p className="text-xs text-zinc-400 leading-relaxed">
+                          13-round knockout brackets with seeded quarterfinals, semifinals, and
+                          grand final.
+                        </p>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => jumpToModeFilter('Squad')}
+                      className="group relative text-left rounded-md border border-[#23252C] hover:border-[#3A3E4C] overflow-hidden bg-[#111215] min-h-[290px] flex flex-col justify-end transition-colors"
+                    >
+                      <div className="absolute inset-0">
+                        <MediaImage
+                          src={SHOWCASE_BANNERS.charSniper}
+                          alt="Battle Royale Squad format"
+                          fallbackLabel="Battle Royale"
+                          className="w-full h-full object-cover object-top opacity-75 group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/55 to-transparent" />
+                      </div>
+                      <div className="relative z-10 p-5 space-y-1.5">
+                        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FF461F]">
+                          Format 02 · Survival
+                        </p>
+                        <h3 className="font-display text-2xl font-bold uppercase text-white flex items-center justify-between gap-2">
+                          Battle Royale Lobbies
+                          <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-white transition-colors" />
+                        </h3>
+                        <p className="text-xs text-zinc-400 leading-relaxed">
+                          Full-map Squad, Duo & Solo lobbies with FFWS placement points and per-kill
+                          bounties.
+                        </p>
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* Right 6 Cols: Competitive Integrity Spec Panel */}
+                  <div className="lg:col-span-6 relative rounded-md border border-[#23252C] overflow-hidden bg-[#111215] flex flex-col justify-between">
+                    <div className="absolute inset-0">
+                      <MediaImage
+                        src={SHOWCASE_BANNERS.gunsArsenal}
+                        alt="Competitive Free Fire tournament ruleset"
+                        fallbackLabel="Fair Play"
+                        className="w-full h-full object-cover opacity-25"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-r from-[#111215] via-[#111215]/92 to-[#111215]/80" />
+                    </div>
+
+                    <div className="relative z-10 p-6 sm:p-7 flex flex-col justify-between h-full gap-6">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-400 mb-1">
+                            Circuit Regulation Standard
+                          </p>
+                          <h3 className="font-display text-3xl font-bold uppercase tracking-tight text-white">
+                            Lobby & Fair-Play Specification
+                          </h3>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('rules')}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-zinc-300 hover:text-white transition-colors shrink-0"
+                        >
+                          Rulebook
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
                       </div>
 
-                      <div className="space-y-5">
+                      <div className="grid grid-cols-2 border-t border-[#23252C] pt-5 gap-x-6 gap-y-4">
                         <div>
-                          <h3 className="font-display text-3xl sm:text-4xl font-bold text-white leading-tight">
-                            From Squad Entry to Booyah in 3 Steps
-                          </h3>
-                          <p className="text-xs sm:text-sm text-zinc-300 mt-1.5 leading-relaxed">
-                            No messy chats or missed lobbies—everything syncs live from
-                            registration to payout.
+                          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                            Devices
+                          </p>
+                          <p className="text-sm font-medium text-zinc-100 mt-0.5">
+                            Mobile & Tablet Only
                           </p>
                         </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                          {[
-                            {
-                              step: '01',
-                              title: 'Reserve Slot',
-                              desc: 'Pick Squad, Duo, Solo, or 4v4 & submit UIDs.',
-                            },
-                            {
-                              step: '02',
-                              title: 'Verify Entry',
-                              desc: 'Free scrims confirm live; paid UPI verified fast.',
-                            },
-                            {
-                              step: '03',
-                              title: 'Drop T-10m',
-                              desc: 'Room ID & Pass unlock in My Entries & WhatsApp.',
-                            },
-                          ].map((s) => (
-                            <div
-                              key={s.step}
-                              className="rounded-xl bg-[#0D0F14]/85 backdrop-blur-md border border-white/10 p-3.5"
-                            >
-                              <p className="font-mono text-xs font-bold text-orange-400 mb-1">
-                                {s.step}
-                              </p>
-                              <p className="font-display text-lg font-bold text-white leading-tight">
-                                {s.title}
-                              </p>
-                              <p className="text-[11px] text-zinc-400 mt-1 leading-relaxed">
-                                {s.desc}
-                              </p>
-                            </div>
-                          ))}
+                        <div>
+                          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                            Weapon Balance
+                          </p>
+                          <p className="text-sm font-medium text-zinc-100 mt-0.5">
+                            Gun Attributes OFF
+                          </p>
+                        </div>
+                        <div>
+                          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                            Room Credentials
+                          </p>
+                          <p className="text-sm font-medium text-zinc-100 mt-0.5">
+                            Unlocked T-10m Pre-Match
+                          </p>
+                        </div>
+                        <div>
+                          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                            Prize Settlement
+                          </p>
+                          <p className="text-sm font-medium text-zinc-100 mt-0.5">
+                            UPI Within 2 Hours
+                          </p>
                         </div>
                       </div>
                     </div>
-                  </TacticalTiltCard>
-
-                  {/* Operator Card 1: Rusher / Clash Squad (3 cols) */}
-                  <TacticalTiltCard
-                    delay={0.08}
-                    className="lg:col-span-3 hud-corners rounded-2xl border border-[#242832] hover:border-orange-500/55 bg-[#121418] min-h-[380px] flex flex-col justify-end"
-                  >
-                    <div className="absolute inset-0">
-                      <MediaImage
-                        src={SHOWCASE_BANNERS.charRusher}
-                        alt="Tactical Free Fire Rusher operator ready for Clash Squad"
-                        fallbackLabel="Rusher Operator"
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C0E] via-[#0B0C0E]/35 to-transparent" />
-                    </div>
-                    <div className="relative z-20 p-5 space-y-3">
-                      <span className="inline-block font-mono text-[10px] uppercase tracking-widest px-2.5 py-1 rounded bg-orange-500/20 border border-orange-500/40 text-orange-300">
-                        Role · Entry Fragger
-                      </span>
-                      <h3 className="font-display text-2xl font-bold text-white leading-tight">
-                        Clash Squad 4v4 Knockouts
-                      </h3>
-                      <p className="text-xs text-zinc-300 leading-relaxed">
-                        13-round high-tempo elimination brackets with live match seeding.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => jumpToModeFilter('Clash Squad 4v4')}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-400 hover:text-orange-300 transition-colors"
-                      >
-                        Filter Clash Squad
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </TacticalTiltCard>
-
-                  {/* Operator Card 2: Sniper / Battle Royale (3 cols) */}
-                  <TacticalTiltCard
-                    delay={0.14}
-                    className="lg:col-span-3 hud-corners rounded-2xl border border-[#242832] hover:border-orange-500/55 bg-[#121418] min-h-[380px] flex flex-col justify-end"
-                  >
-                    <div className="absolute inset-0">
-                      <MediaImage
-                        src={SHOWCASE_BANNERS.charSniper}
-                        alt="Tactical Free Fire Sniper operator overlooking Battle Royale zone"
-                        fallbackLabel="Sniper Operator"
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C0E] via-[#0B0C0E]/35 to-transparent" />
-                    </div>
-                    <div className="relative z-20 p-5 space-y-3">
-                      <span className="inline-block font-mono text-[10px] uppercase tracking-widest px-2.5 py-1 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300">
-                        Role · Overwatcher
-                      </span>
-                      <h3 className="font-display text-2xl font-bold text-white leading-tight">
-                        Battle Royale Kill-Races
-                      </h3>
-                      <p className="text-xs text-zinc-300 leading-relaxed">
-                        Bermuda, Purgatory & Kalahari lobbies with per-kill cash bounties.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => jumpToModeFilter('Squad')}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-400 hover:text-orange-300 transition-colors"
-                      >
-                        Filter Squad Lobbies
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </TacticalTiltCard>
-                </div>
-
-                {/* Full-Width Arsenal & Fair-Play Banner */}
-                <motion.div
-                  initial={{ opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                  className="hud-corners group relative rounded-2xl border border-[#242832] hover:border-orange-500/45 overflow-hidden bg-[#121418]"
-                >
-                  <div className="absolute inset-0">
-                    <MediaImage
-                      src={SHOWCASE_BANNERS.gunsArsenal}
-                      alt="Competitive Free Fire carbon and amber rifle, SMG, and sniper loadout"
-                      fallbackLabel="Pro Arsenal"
-                      className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-700 ease-out"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-r from-[#0B0C0E] via-[#0B0C0E]/82 to-[#0B0C0E]/35" />
-                  </div>
-                  <div className="relative z-20 p-6 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div className="max-w-xl space-y-2.5">
-                      <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-400">
-                        <ShieldCheck className="w-4 h-4" />
-                        Standardized Competitive Loadout & Fair Play
-                      </div>
-                      <h3 className="font-display text-3xl sm:text-4xl font-bold text-white leading-tight">
-                        Pure Skill. Zero Pay-to-Win Attributes.
-                      </h3>
-                      <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-                        Official FFWS placement points, Gun Attributes OFF, Mobile & Tablet
-                        verified lobbies, and strict anti-cheat review on every payout.
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3 shrink-0">
-                      <motion.button
-                        type="button"
-                        whileHover={{ y: -1 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => setActiveTab('rules')}
-                        className="px-5 py-3 rounded-lg bg-[#161A22]/90 hover:bg-[#222735] border border-[#2F3646] hover:border-orange-500/45 text-xs sm:text-sm font-semibold text-white transition-colors whitespace-nowrap"
-                      >
-                        View Official Rules & FFWS Points
-                      </motion.button>
-                    </div>
-                  </div>
-                </motion.div>
-              </div>
-            </section>
-
-            {/* Official WhatsApp Group & Query Support Band */}
-            <section className="border-t border-[#20232C] bg-[#0F1115]">
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
-                className="max-w-7xl mx-auto px-5 sm:px-8 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
-              >
-                <div className="lg:col-span-7 space-y-3">
-                  <p className="text-xs font-medium text-emerald-400 tracking-wide">
-                    Official Community & Match Support
-                  </p>
-                  <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
-                    Join Our Official WhatsApp Group
-                  </h2>
-                  <p className="text-sm text-zinc-400 leading-relaxed max-w-xl">
-                    Get instant custom room announcements, live slot confirmations, bracket drops,
-                    and prize payout updates directly in the official Inferno Arena WhatsApp group.
-                  </p>
-                  <div className="pt-2">
-                    <a
-                      href={COMMUNITY_CONTACT.whatsappGroupUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white transition-colors whitespace-nowrap"
-                    >
-                      <MessageCircle className="w-4 h-4" />
-                      Join Official WhatsApp Group
-                      <ExternalLink className="w-3.5 h-3.5 opacity-80" />
-                    </a>
                   </div>
                 </div>
+              </section>
 
-                <div className="lg:col-span-5 lg:border-l lg:border-[#20232C] lg:pl-8 space-y-3">
-                  <h3 className="font-display text-xl font-bold text-white tracking-tight">
-                    For Any Queries DM Us
-                  </h3>
-                  <p className="text-xs text-zinc-400">
-                    Reach our tournament admins directly on WhatsApp for payment checks, roster
-                    changes, or match disputes.
-                  </p>
-                  <div className="divide-y divide-[#1E222B] border-t border-b border-[#1E222B]">
-                    {COMMUNITY_CONTACT.supportContacts.map((contact) => (
-                      <div
-                        key={contact.display}
-                        className="py-3 flex items-center justify-between gap-3"
+              {/* Official WhatsApp Group & Admin Support Band */}
+              <section className="border-t border-[#23252C] bg-[#09090B]">
+                <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                  <div className="lg:col-span-7 space-y-3">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-400">
+                      Official Community Channel
+                    </p>
+                    <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight text-white">
+                      Join the Inferno Arena WhatsApp Group
+                    </h2>
+                    <p className="text-sm text-zinc-400 leading-relaxed max-w-xl">
+                      Receive live room announcements, slot verifications, bracket drops, and
+                      verified payout receipts directly from tournament admins.
+                    </p>
+                    <div className="pt-2">
+                      <a
+                        href={COMMUNITY_CONTACT.whatsappGroupUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white transition-colors whitespace-nowrap"
                       >
-                        <a
-                          href={contact.waUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-mono tabular-nums text-sm font-semibold text-zinc-100 hover:text-orange-400 transition-colors"
+                        <MessageCircle className="w-4 h-4" />
+                        Join WhatsApp Group
+                        <ArrowUpRight className="w-4 h-4 opacity-80" />
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-5 lg:border-l lg:border-[#23252C] lg:pl-8 space-y-3">
+                    <h3 className="font-display text-xl font-bold uppercase text-white tracking-tight">
+                      Admin Support Desk
+                    </h3>
+                    <p className="text-xs text-zinc-400">
+                      Direct WhatsApp support for UPI payment verification, roster edits, or match
+                      disputes.
+                    </p>
+                    <div className="divide-y divide-[#1E2027] border-t border-b border-[#1E2027]">
+                      {COMMUNITY_CONTACT.supportContacts.map((contact) => (
+                        <div
+                          key={contact.display}
+                          className="py-3 flex items-center justify-between gap-3"
                         >
-                          {contact.display}
-                        </a>
-                        <div className="flex items-center gap-3 shrink-0">
                           <a
                             href={contact.waUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors whitespace-nowrap"
+                            className="font-mono tabular-nums text-sm font-semibold text-zinc-100 hover:text-[#FF461F] transition-colors"
                           >
-                            WhatsApp DM
+                            {contact.display}
                           </a>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyPhone(contact.display)}
-                            className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-white transition-colors whitespace-nowrap"
-                          >
-                            {copiedPhone === contact.display ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                Copied
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3.5 h-3.5" />
-                                Copy
-                              </>
-                            )}
-                          </button>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <a
+                              href={contact.waUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors whitespace-nowrap"
+                            >
+                              WhatsApp DM
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyPhone(contact.display)}
+                              className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-white transition-colors whitespace-nowrap"
+                            >
+                              {copiedPhone === contact.display ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                  Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3.5 h-3.5" />
+                                  Copy
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </motion.div>
-            </section>
-          </motion.div>
-        )}
+              </section>
+            </motion.div>
+          )}
 
-        {activeTab === 'brackets' && (
-          <motion.div
-            key="tab-brackets"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <BracketScheduleView
-              tournaments={tournaments}
-              initialTournamentId={scheduleTournamentId}
-              myRegByTournamentId={myRegByTournamentId}
-              user={user}
-              isAdmin={isAdmin}
-              onRegisterTeam={(tournament) => void handleOpenRegistration(tournament)}
-              onOpenOrganizer={() => setActiveTab('organizer')}
-            />
-          </motion.div>
-        )}
+          {activeTab === 'brackets' && (
+            <motion.div
+              key="tab-brackets"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: EASE_BROADCAST }}
+            >
+              <BracketScheduleView
+                tournaments={tournaments}
+                initialTournamentId={scheduleTournamentId}
+                myRegByTournamentId={myRegByTournamentId}
+                user={user}
+                isAdmin={isAdmin}
+                onRegisterTeam={(tournament) => void handleOpenRegistration(tournament)}
+                onOpenOrganizer={() => setActiveTab('organizer')}
+              />
+            </motion.div>
+          )}
 
-        {activeTab === 'entries' && (
-          <motion.div
-            key="tab-entries"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <MyEntriesView
-              user={user}
-              registrations={myRegistrations}
-              tournamentsById={tournamentsById}
-              userProfile={userProfile}
-              onSignIn={handleSignIn}
-              onBrowseTournaments={() => setActiveTab('tournaments')}
-              onOpenSchedule={(tid) => {
-                setScheduleTournamentId(tid);
-                setActiveTab('brackets');
-              }}
-              onEditRegistration={(reg, tournament) => {
-                setEditingRegistration(reg);
-                setRegisterModalTournament(tournament);
-              }}
-              onProfileUpdated={setUserProfile}
-            />
-          </motion.div>
-        )}
+          {activeTab === 'entries' && (
+            <motion.div
+              key="tab-entries"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: EASE_BROADCAST }}
+            >
+              <MyEntriesView
+                user={user}
+                registrations={myRegistrations}
+                tournamentsById={tournamentsById}
+                userProfile={userProfile}
+                onSignIn={handleSignIn}
+                onBrowseTournaments={() => setActiveTab('tournaments')}
+                onOpenSchedule={(tid) => {
+                  setScheduleTournamentId(tid);
+                  setActiveTab('brackets');
+                }}
+                onEditRegistration={(reg, tournament) => {
+                  setEditingRegistration(reg);
+                  setRegisterModalTournament(tournament);
+                }}
+                onProfileUpdated={setUserProfile}
+              />
+            </motion.div>
+          )}
 
-        {activeTab === 'rules' && (
-          <motion.div
-            key="tab-rules"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <RulesView onBrowseTournaments={() => setActiveTab('tournaments')} />
-          </motion.div>
-        )}
+          {activeTab === 'rules' && (
+            <motion.div
+              key="tab-rules"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: EASE_BROADCAST }}
+            >
+              <RulesView onBrowseTournaments={() => setActiveTab('tournaments')} />
+            </motion.div>
+          )}
 
-        {activeTab === 'organizer' && user && isAdmin && (
-          <motion.div
-            key="tab-organizer"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <OrganizerConsole user={user} tournaments={tournaments} />
-          </motion.div>
-        )}
+          {activeTab === 'organizer' && user && isAdmin && (
+            <motion.div
+              key="tab-organizer"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: EASE_BROADCAST }}
+            >
+              <OrganizerConsole user={user} tournaments={tournaments} />
+            </motion.div>
+          )}
         </AnimatePresence>
       </main>
 
-      {/* Quiet Footer */}
-      <footer className="border-t border-[#1D2028] bg-[#090A0C] py-8 mt-12">
+      {/* Architectural Footer */}
+      <footer className="border-t border-[#1E2027] bg-[#070709] py-8">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
-            <span className="font-display text-base font-bold text-zinc-300">
-              INFERNO ARENA TOURNAMENTS
+            <span className="font-display text-base font-bold uppercase tracking-tight text-zinc-200">
+              INFERNO ARENA
             </span>
             <span>·</span>
             <a
@@ -1280,46 +1239,46 @@ function AppContent() {
               rel="noopener noreferrer"
               className="text-emerald-400 hover:text-emerald-300 transition-colors whitespace-nowrap"
             >
-              Official WhatsApp Group
+              WhatsApp Group
             </a>
             <span>·</span>
             <span className="font-mono tabular-nums text-zinc-400">
-              DM: {COMMUNITY_CONTACT.supportContacts.map((c) => c.display).join(' / ')}
+              {COMMUNITY_CONTACT.supportContacts.map((c) => c.display).join(' / ')}
             </span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-5">
             <button
               type="button"
               onClick={() => setActiveTab('tournaments')}
-              className="hover:text-zinc-300 transition-colors"
+              className="hover:text-zinc-200 transition-colors"
             >
               Tournaments
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('brackets')}
-              className="hover:text-zinc-300 transition-colors"
+              className="hover:text-zinc-200 transition-colors"
             >
-              Brackets & Schedule
+              Brackets
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('entries')}
-              className="hover:text-zinc-300 transition-colors"
+              className="hover:text-zinc-200 transition-colors"
             >
               My Entries
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('rules')}
-              className="hover:text-zinc-300 transition-colors"
+              className="hover:text-zinc-200 transition-colors"
             >
-              Rules & Scoring
+              Rules
             </button>
             <button
               type="button"
               onClick={() => setOrganizerLoginOpen(true)}
-              className="text-orange-400 hover:text-orange-300 font-medium transition-colors whitespace-nowrap"
+              className="text-zinc-300 hover:text-[#FF461F] font-medium transition-colors whitespace-nowrap"
             >
               Organizer Login
             </button>

@@ -1,147 +1,35 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useScroll, useSpring } from 'motion/react';
 
 /**
- * Lightweight GPU-friendly rising molten ember canvas for hero & esports arena sections.
- * Automatically pauses when off-screen or when prefers-reduced-motion is enabled.
+ * Razor-thin 2px top scroll progress bar (real editorial/broadcast micro-detail).
  */
-export function EmberCanvas({
-  count = 42,
-  className = '',
-}: {
-  count?: number;
-  className?: string;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let rafId = 0;
-    let isVisible = true;
-    let width = 0;
-    let height = 0;
-
-    interface Ember {
-      x: number;
-      y: number;
-      vx: number;
-      vy: number;
-      radius: number;
-      alpha: number;
-      hue: number;
-      wobblePhase: number;
-      wobbleSpeed: number;
-    }
-
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = Math.max(1, rect.width);
-      height = Math.max(1, rect.height);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    const spawnEmber = (randomY: boolean): Ember => ({
-      x: Math.random() * Math.max(1, width),
-      y: randomY ? Math.random() * Math.max(1, height) : height + Math.random() * 40,
-      vx: (Math.random() - 0.5) * 0.45,
-      vy: -(0.35 + Math.random() * 1.15),
-      radius: 1 + Math.random() * 2.4,
-      alpha: 0.3 + Math.random() * 0.7,
-      hue: 16 + Math.random() * 28, // molten red-orange to warm gold
-      wobblePhase: Math.random() * Math.PI * 2,
-      wobbleSpeed: 0.015 + Math.random() * 0.03,
-    });
-
-    resize();
-    const embers: Ember[] = Array.from({ length: count }, () => spawnEmber(true));
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        isVisible = entries[0]?.isIntersecting ?? true;
-      },
-      { threshold: 0.02 }
-    );
-    observer.observe(canvas);
-
-    window.addEventListener('resize', resize);
-
-    const draw = () => {
-      rafId = window.requestAnimationFrame(draw);
-      if (!isVisible) return;
-
-      ctx.clearRect(0, 0, width, height);
-
-      for (let i = 0; i < embers.length; i += 1) {
-        const e = embers[i];
-        e.wobblePhase += e.wobbleSpeed;
-        e.x += e.vx + Math.sin(e.wobblePhase) * 0.35;
-        e.y += e.vy;
-
-        const lifeRatio = Math.max(0, Math.min(1, e.y / height));
-        const fade = lifeRatio < 0.2 ? lifeRatio / 0.2 : lifeRatio > 0.85 ? (1 - lifeRatio) / 0.15 : 1;
-        const finalAlpha = e.alpha * fade;
-
-        if (e.y < -20 || e.x < -30 || e.x > width + 30) {
-          embers[i] = spawnEmber(false);
-          continue;
-        }
-
-        // Soft molten halo
-        const grad = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.radius * 3.6);
-        grad.addColorStop(0, `hsla(${e.hue}, 100%, 72%, ${finalAlpha})`);
-        grad.addColorStop(0.4, `hsla(${e.hue}, 96%, 55%, ${finalAlpha * 0.55})`);
-        grad.addColorStop(1, `hsla(${e.hue}, 96%, 45%, 0)`);
-
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, e.radius * 3.6, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Hot ember core
-        ctx.fillStyle = `hsla(${e.hue + 10}, 100%, 88%, ${finalAlpha})`;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, e.radius * 0.7, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    };
-
-    rafId = window.requestAnimationFrame(draw);
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
-      observer.disconnect();
-    };
-  }, [count]);
+export function ScrollProgressRule() {
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   return (
-    <canvas
-      ref={canvasRef}
+    <motion.div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 w-full h-full ${className}`}
+      style={{ scaleX }}
+      className="fixed top-0 left-0 right-0 h-[2px] bg-[#FF461F] origin-left z-50 pointer-events-none"
     />
   );
 }
 
 /**
- * Smooth easeOutExpo animated numeric readout for live KPI counters.
+ * Clean tabular counter with subtle easeOutQuart roll-in (fast, restrained, zero overshoot).
  */
 export function CountUpNumber({
   value,
   prefix = '',
   suffix = '',
   formatIndian = false,
-  durationMs = 750,
+  durationMs = 550,
 }: {
   value: number;
   prefix?: string;
@@ -150,34 +38,33 @@ export function CountUpNumber({
   durationMs?: number;
 }) {
   const [display, setDisplay] = useState(value);
-  const prevValueRef = useRef(0);
+  const prevRef = useRef(0);
 
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
       setDisplay(value);
-      prevValueRef.current = value;
+      prevRef.current = value;
       return;
     }
 
-    const from = prevValueRef.current;
+    const from = prevRef.current;
     const to = value;
-    const startTime = performance.now();
+    const start = performance.now();
     let rafId = 0;
 
-    const step = (now: number) => {
-      const progress = Math.min(1, (now - startTime) / durationMs);
-      const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
-      const current = Math.round(from + (to - from) * eased);
-      setDisplay(current);
-      if (progress < 1) {
-        rafId = window.requestAnimationFrame(step);
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / durationMs);
+      const eased = 1 - Math.pow(1 - t, 4);
+      setDisplay(Math.round(from + (to - from) * eased));
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
       } else {
-        prevValueRef.current = to;
+        prevRef.current = to;
       }
     };
 
-    rafId = window.requestAnimationFrame(step);
+    rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
   }, [value, durationMs]);
 
@@ -192,38 +79,36 @@ export function CountUpNumber({
 }
 
 /**
- * Live pulsing status dot (used for LIVE / Open / Broadcast HUD badges).
+ * Minimal broadcast status dot (no gimmicky expanding neon rings).
  */
-export function LiveBeacon({
-  color = 'orange',
+export function StatusDot({
+  tone = 'live',
+  pulse = false,
 }: {
-  color?: 'orange' | 'emerald' | 'rose' | 'amber';
+  tone?: 'live' | 'open' | 'pending' | 'muted';
+  pulse?: boolean;
 }) {
-  const palette = {
-    orange: { core: 'bg-orange-500', ring: 'bg-orange-400' },
-    emerald: { core: 'bg-emerald-400', ring: 'bg-emerald-400' },
-    rose: { core: 'bg-rose-500', ring: 'bg-rose-400' },
-    amber: { core: 'bg-amber-400', ring: 'bg-amber-400' },
-  }[color];
+  const color = {
+    live: 'bg-[#FF461F]',
+    open: 'bg-emerald-500',
+    pending: 'bg-amber-400',
+    muted: 'bg-zinc-500',
+  }[tone];
 
   return (
-    <span className="relative inline-flex w-2 h-2 shrink-0" aria-hidden="true">
-      <span className={`beacon-ring absolute inset-0 rounded-full ${palette.ring}`} />
-      <span className={`relative inline-flex w-2 h-2 rounded-full ${palette.core}`} />
-    </span>
+    <span
+      aria-hidden="true"
+      className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${color} ${
+        pulse ? 'animate-status-pulse' : ''
+      }`}
+    />
   );
 }
 
 /**
- * Live ticking countdown HUD badge pointing to the next scheduled match.
+ * Structured broadcast countdown clock (DD : HH : MM : SS) for featured match cards.
  */
-export function LiveCountdownBadge({
-  scheduledAt,
-  label,
-}: {
-  scheduledAt?: string;
-  label?: string;
-}) {
+export function MatchCountdownClock({ scheduledAt }: { scheduledAt: string }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -231,18 +116,15 @@ export function LiveCountdownBadge({
     return () => window.clearInterval(id);
   }, []);
 
-  if (!scheduledAt) return null;
   const targetMs = new Date(scheduledAt).getTime();
   if (Number.isNaN(targetMs)) return null;
 
   const diff = targetMs - nowMs;
   if (diff <= 0) {
     return (
-      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-500/15 border border-orange-500/40 backdrop-blur-md text-xs font-medium text-orange-200">
-        <LiveBeacon color="orange" />
-        <span className="font-mono uppercase tracking-wider text-[11px]">
-          Lobby Live Now{label ? ` · ${label}` : ''}
-        </span>
+      <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#FF461F] font-semibold">
+        <StatusDot tone="live" pulse />
+        <span>Match Window Active</span>
       </div>
     );
   }
@@ -253,86 +135,31 @@ export function LiveCountdownBadge({
   const mins = Math.floor((totalSec % 3600) / 60);
   const secs = totalSec % 60;
 
-  const clock =
+  const segments =
     days > 0
-      ? `${days}d ${String(hours).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m`
-      : `${String(hours).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
+      ? [
+          { v: String(days).padStart(2, '0'), k: 'D' },
+          { v: String(hours).padStart(2, '0'), k: 'H' },
+          { v: String(mins).padStart(2, '0'), k: 'M' },
+          { v: String(secs).padStart(2, '0'), k: 'S' },
+        ]
+      : [
+          { v: String(hours).padStart(2, '0'), k: 'HRS' },
+          { v: String(mins).padStart(2, '0'), k: 'MIN' },
+          { v: String(secs).padStart(2, '0'), k: 'SEC' },
+        ];
 
   return (
-    <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#14171F]/85 border border-orange-500/35 backdrop-blur-md text-xs shadow-[0_0_24px_rgba(249,115,22,0.16)]">
-      <LiveBeacon color="emerald" />
-      <span className="text-zinc-300 font-medium">Next Drop</span>
-      <span className="font-mono tabular-nums font-semibold text-orange-300">{clock}</span>
-      {label && (
-        <span className="hidden sm:inline text-zinc-400 border-l border-zinc-700 pl-2 max-w-[200px] truncate">
-          {label}
-        </span>
-      )}
+    <div className="flex items-center gap-1.5 font-mono tabular-nums">
+      {segments.map((seg, i) => (
+        <div key={seg.k} className="flex items-center gap-1.5">
+          {i > 0 && <span className="text-zinc-600 text-xs">:</span>}
+          <div className="px-2 py-1 rounded bg-[#09090B] border border-[#23252C] text-center min-w-[44px]">
+            <span className="block text-sm font-semibold text-white leading-none">{seg.v}</span>
+            <span className="block text-[9px] text-zinc-500 tracking-wider mt-0.5">{seg.k}</span>
+          </div>
+        </div>
+      ))}
     </div>
-  );
-}
-
-/**
- * Cursor-tracking molten spotlight + subtle 3D elevation card for esports tournament cards.
- */
-export function TacticalTiltCard({
-  children,
-  className = '',
-  delay = 0,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  delay?: number;
-}) {
-  const cardRef = useRef<HTMLDivElement | null>(null);
-  const [spot, setSpot] = useState({ x: 50, y: 50, active: false });
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const el = cardRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
-    setSpot({ x: px * 100, y: py * 100, active: true });
-    setTilt({
-      rx: (0.5 - py) * 4.5,
-      ry: (px - 0.5) * 4.5,
-    });
-  };
-
-  const handleMouseLeave = () => {
-    setSpot((prev) => ({ ...prev, active: false }));
-    setTilt({ rx: 0, ry: 0 });
-  };
-
-  return (
-    <motion.article
-      ref={cardRef}
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.38, delay, ease: [0.16, 1, 0.3, 1] }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={{
-        transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateY(${spot.active ? '-4px' : '0px'})`,
-        transition: spot.active
-          ? 'transform 0.12s ease-out, border-color 0.25s ease, box-shadow 0.25s ease'
-          : 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease',
-      }}
-      className={`relative group overflow-hidden ${className}`}
-    >
-      {/* Dynamic cursor-reactive molten spotlight glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-300"
-        style={{
-          opacity: spot.active ? 1 : 0,
-          background: `radial-gradient(380px circle at ${spot.x}% ${spot.y}%, rgba(249, 115, 22, 0.16), transparent 55%)`,
-        }}
-      />
-      {children}
-    </motion.article>
   );
 }

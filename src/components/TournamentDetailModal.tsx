@@ -129,10 +129,10 @@ export function TournamentDetailModal({
       aria-labelledby="tournament-modal-title"
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 18 }}
+        initial={{ opacity: 0, scale: 0.97, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-        className="relative w-full max-w-3xl max-h-[90vh] bg-[#121418] border border-orange-500/25 shadow-[0_24px_80px_rgba(0,0,0,0.75)] rounded-xl overflow-hidden flex flex-col"
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        className="relative w-full max-w-3xl max-h-[90vh] bg-[#111215] border border-[#262932] shadow-2xl rounded-md overflow-hidden flex flex-col"
       >
         {/* Header banner */}
         <div className="relative h-44 sm:h-52 shrink-0 overflow-hidden bg-[#0E1014]">
@@ -205,8 +205,8 @@ export function TournamentDetailModal({
                   {active && (
                     <motion.span
                       layoutId="detail-modal-subtab"
-                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                      className="absolute inset-0 rounded-md bg-[#282D37] border border-orange-500/35"
+                      transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                      className="absolute inset-0 rounded-sm bg-[#242731]"
                     />
                   )}
                   <span className="relative z-10">{tab.label}</span>
@@ -518,7 +518,7 @@ export function TournamentDetailModal({
               <button
                 type="button"
                 onClick={onRegisterClick}
-                className="btn-inferno px-5 py-2 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-sm font-semibold text-white shadow-[0_0_20px_rgba(249,115,22,0.3)] transition-all whitespace-nowrap"
+                className="px-5 py-2 rounded bg-[#FF461F] hover:bg-[#E53A16] text-sm font-semibold text-white transition-colors whitespace-nowrap"
               >
                 Register {tournament.mode === 'Solo' ? 'Player' : 'Squad'}
               </button>

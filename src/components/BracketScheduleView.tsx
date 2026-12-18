@@ -31,7 +31,7 @@ import {
   type Tournament,
   type TournamentMatch,
 } from '../types';
-import { LiveBeacon } from './InfernoEffects';
+import { StatusDot } from './InfernoEffects';
 
 interface BracketScheduleViewProps {
   tournaments: Tournament[];
@@ -367,8 +367,8 @@ export function BracketScheduleView({
                 {active && (
                   <motion.span
                     layoutId="bracket-subview-pill"
-                    transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                    className="absolute inset-0 rounded-md bg-gradient-to-r from-orange-500/25 to-amber-500/20 border border-orange-500/45"
+                    transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                    className="absolute inset-0 rounded-sm bg-[#22252E]"
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>
@@ -486,14 +486,13 @@ export function BracketScheduleView({
                               return (
                                 <motion.div
                                   key={match.id}
-                                  initial={{ opacity: 0, y: 12 }}
+                                  initial={{ opacity: 0, y: 10 }}
                                   animate={{ opacity: 1, y: 0 }}
-                                  whileHover={{ y: -2 }}
-                                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                                  className={`rounded-xl border bg-[#121418] p-4 space-y-3 transition-all ${
+                                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                                  className={`rounded-md border bg-[#111215] p-4 space-y-3 transition-colors ${
                                     mine
-                                      ? 'border-orange-500/75 shadow-[0_0_24px_rgba(249,115,22,0.18)]'
-                                      : 'border-[#242832] hover:border-orange-500/40'
+                                      ? 'border-[#FF461F]'
+                                      : 'border-[#23252C] hover:border-[#393D4A]'
                                   }`}
                                 >
                                   {/* Match metadata header — clean unboxed text */}
@@ -505,7 +504,7 @@ export function BracketScheduleView({
                                     <span
                                       className={`inline-flex items-center gap-1.5 font-semibold ${
                                         match.status === 'live'
-                                          ? 'text-orange-400'
+                                          ? 'text-[#FF461F]'
                                           : match.status === 'completed'
                                             ? 'text-emerald-400'
                                             : match.status === 'check_in'
@@ -514,8 +513,9 @@ export function BracketScheduleView({
                                       }`}
                                     >
                                       {(match.status === 'live' || match.status === 'check_in') && (
-                                        <LiveBeacon
-                                          color={match.status === 'live' ? 'orange' : 'amber'}
+                                        <StatusDot
+                                          tone={match.status === 'live' ? 'live' : 'pending'}
+                                          pulse={match.status === 'live'}
                                         />
                                       )}
                                       {mine ? 'Your Match · ' : ''}
