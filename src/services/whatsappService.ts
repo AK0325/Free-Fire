@@ -197,13 +197,17 @@ async function authHeaders(user: User): Promise<Record<string, string>> {
   };
 }
 
+function isJsonResponse(res: Response): boolean {
+  return (res.headers.get('content-type') ?? '').toLowerCase().includes('application/json');
+}
+
 export async function fetchWhatsAppApiStatus(): Promise<{
   configured: boolean;
   scheduledJobsCount: number;
 }> {
   try {
     const res = await fetch('/api/whatsapp/status');
-    if (!res.ok) return { configured: false, scheduledJobsCount: 0 };
+    if (!res.ok || !isJsonResponse(res)) return { configured: false, scheduledJobsCount: 0 };
     return (await res.json()) as { configured: boolean; scheduledJobsCount: number };
   } catch {
     return { configured: false, scheduledJobsCount: 0 };
@@ -242,14 +246,19 @@ export async function sendRegistrationWhatsAppConfirmation(
       }),
     });
 
-    if (!res.ok) {
-      const errData = (await res.json().catch(() => ({}))) as { error?: string };
+    if (!res.ok || !isJsonResponse(res)) {
+      const errData = isJsonResponse(res)
+        ? ((await res.json().catch(() => ({}))) as { error?: string })
+        : {};
       return {
         configured: false,
+        provider: 'none',
         delivered: false,
+        teamAlertSent: false,
+        status: 'queued_for_organizer',
         waUrl: fallbackUrl,
         messageText,
-        error: errData.error ?? 'Could not reach WhatsApp delivery server.',
+        error: errData.error ?? null,
       };
     }
 
@@ -283,16 +292,20 @@ export async function fetchConfirmationLog(user: User): Promise<{
   provider: WhatsAppProvider;
   logs: ConfirmationLogEntry[];
 }> {
-  const headers = await authHeaders(user);
-  const res = await fetch('/api/whatsapp/confirmation-log', { headers });
-  if (!res.ok) {
+  try {
+    const headers = await authHeaders(user);
+    const res = await fetch('/api/whatsapp/confirmation-log', { headers });
+    if (!res.ok || !isJsonResponse(res)) {
+      return { configured: false, provider: 'none', logs: [] };
+    }
+    return (await res.json()) as {
+      configured: boolean;
+      provider: WhatsAppProvider;
+      logs: ConfirmationLogEntry[];
+    };
+  } catch {
     return { configured: false, provider: 'none', logs: [] };
   }
-  return (await res.json()) as {
-    configured: boolean;
-    provider: WhatsAppProvider;
-    logs: ConfirmationLogEntry[];
-  };
 }
 
 export async function broadcastRoomCredentialsWhatsApp(
@@ -308,19 +321,57 @@ export async function broadcastRoomCredentialsWhatsApp(
     recipients: WhatsAppRecipientPayload[];
   }
 ): Promise<BroadcastRoomSummary> {
-  const headers = await authHeaders(user);
-  const res = await fetch('/api/whatsapp/broadcast-room', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(payload),
+  const buildLocalFallback = (): BroadcastRoomSummary => ({
+    configured: false,
+    sentCount: 0,
+    failedCount: 0,
+    results: payload.recipients.map((recipient) => {
+      const text = buildRoomCredentialsMessage({
+        tournamentTitle: payload.tournamentTitle,
+        mapName: payload.mapName,
+        mode: payload.mode,
+        scheduledAt: payload.scheduledAt,
+        roomId: payload.roomId,
+        roomPassword: payload.roomPassword,
+        hostNotes: payload.hostNotes,
+        teamName: recipient.teamName,
+        slotNumber: recipient.slotNumber,
+      });
+      return {
+        registrationId: recipient.registrationId,
+        teamName: recipient.teamName,
+        slotNumber: recipient.slotNumber,
+        whatsappNumber: recipient.whatsappNumber,
+        status: 'manual_ready',
+        waUrl: buildWhatsAppLink(recipient.whatsappNumber, text),
+      };
+    }),
   });
 
-  if (!res.ok) {
-    const errData = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(errData.error || 'Failed to broadcast Room ID & Password.');
-  }
+  try {
+    const headers = await authHeaders(user);
+    const res = await fetch('/api/whatsapp/broadcast-room', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
 
-  return (await res.json()) as BroadcastRoomSummary;
+    if (!isJsonResponse(res)) {
+      return buildLocalFallback();
+    }
+
+    if (!res.ok) {
+      const errData = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(errData.error || 'Failed to broadcast Room ID & Password.');
+    }
+
+    return (await res.json()) as BroadcastRoomSummary;
+  } catch (err) {
+    if (err instanceof TypeError) {
+      return buildLocalFallback();
+    }
+    throw err;
+  }
 }
 
 export async function scheduleTenMinRoomBroadcast(
@@ -351,6 +402,12 @@ export async function scheduleTenMinRoomBroadcast(
     body: JSON.stringify(payload),
   });
 
+  if (!isJsonResponse(res)) {
+    throw new Error(
+      'Automated 10-minute server scheduling requires the Node backend (e.g. Render). Use the 1-click WhatsApp links or Copy Group Message on Firebase Hosting.'
+    );
+  }
+
   if (!res.ok) {
     const errData = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(errData.error || 'Failed to schedule 10-minute pre-match broadcast.');
@@ -369,21 +426,29 @@ export async function scheduleTenMinRoomBroadcast(
 export async function fetchScheduledRoomJobs(
   user: User
 ): Promise<{ configured: boolean; jobs: ScheduledRoomJobInfo[] }> {
-  const headers = await authHeaders(user);
-  const res = await fetch('/api/whatsapp/scheduled-jobs', { headers });
-  if (!res.ok) {
+  try {
+    const headers = await authHeaders(user);
+    const res = await fetch('/api/whatsapp/scheduled-jobs', { headers });
+    if (!res.ok || !isJsonResponse(res)) {
+      return { configured: false, jobs: [] };
+    }
+    return (await res.json()) as { configured: boolean; jobs: ScheduledRoomJobInfo[] };
+  } catch {
     return { configured: false, jobs: [] };
   }
-  return (await res.json()) as { configured: boolean; jobs: ScheduledRoomJobInfo[] };
 }
 
 export async function cancelScheduledRoomJob(
   user: User,
   tournamentId: string
 ): Promise<void> {
-  const headers = await authHeaders(user);
-  await fetch(`/api/whatsapp/scheduled-jobs/${encodeURIComponent(tournamentId)}`, {
-    method: 'DELETE',
-    headers,
-  });
+  try {
+    const headers = await authHeaders(user);
+    await fetch(`/api/whatsapp/scheduled-jobs/${encodeURIComponent(tournamentId)}`, {
+      method: 'DELETE',
+      headers,
+    });
+  } catch {
+    // Ignore on static hosting where Express API is absent
+  }
 }
