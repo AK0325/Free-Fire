@@ -520,6 +520,8 @@ function AppContent() {
                         onClick={() => {
                           if (firstOpenLobby) {
                             void handleOpenRegistration(firstOpenLobby);
+                          } else if (isAdmin) {
+                            handleOpenCreateTournament();
                           } else {
                             document
                               .getElementById('tournament-board')
@@ -528,8 +530,22 @@ function AppContent() {
                         }}
                         className="clip-angled inline-flex items-center justify-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-[#E11D1D] hover:bg-[#C81818] text-xs sm:text-sm font-bold uppercase tracking-wider text-white transition-colors whitespace-nowrap"
                       >
-                        {firstOpenLobby ? 'Register Next' : 'Browse Lobbies'}
-                        <ArrowRight className="w-4 h-4 shrink-0" />
+                        {firstOpenLobby ? (
+                          <>
+                            Register Next
+                            <ArrowRight className="w-4 h-4 shrink-0" />
+                          </>
+                        ) : isAdmin ? (
+                          <>
+                            <Plus className="w-4 h-4 shrink-0" />
+                            Create Tournament
+                          </>
+                        ) : (
+                          <>
+                            Browse Lobbies
+                            <ArrowRight className="w-4 h-4 shrink-0" />
+                          </>
+                        )}
                       </motion.button>
                       <motion.button
                         type="button"
@@ -1273,7 +1289,11 @@ function AppContent() {
                           {totalDisbursedPrize > 0 ? 'Verified Paid' : 'Season Pool'}
                         </p>
                         <p className="font-display text-2xl sm:text-3xl font-bold leading-none text-[#F5B800] mt-1 tabular-nums">
-                          {formatInr(totalDisbursedPrize > 0 ? totalDisbursedPrize : totalPrizePool)}
+                          ₹
+                          {(totalDisbursedPrize > 0
+                            ? totalDisbursedPrize
+                            : totalPrizePool
+                          ).toLocaleString('en-IN')}
                         </p>
                       </div>
                       <div className="border-l border-[#242630] pl-4 sm:pl-6">
